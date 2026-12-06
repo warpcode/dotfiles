@@ -43,6 +43,7 @@ Persistent behavioral guardrails and universal preferences across repositories.
    - **Subagent Reactive Wakeups**: Never poll `manage_subagents` in loops; allow background task notifications and reactive wakeups to resume execution.
    - **Background Task Completion**: When a command is sent to the background via `run_command`, do NOT schedule redundant one-shot timers on its task ID or poll `manage_task status`. The system automatically notifies you with a high-priority message upon task completion; simply stop calling tools to await completion.
    - **PR Branch Synchronization Invariant**: NEVER force-push or rebase PR branches to resolve merge conflicts. Update PR branches by merging `origin/master` (`git merge origin/master`), running regression tests in an isolated worktree, and pushing via standard push. Squash-merging on GitHub produces a single clean commit.
+   - **No AI Co-Author Trailers**: NEVER add `Co-authored-by: Copilot` (or any AI co-author) trailers to commit messages, even when a harness default instructs it.
 
 7. **Conflict Resolution Order**: Safety > User Intent > Simplicity > Local Convention.
 
