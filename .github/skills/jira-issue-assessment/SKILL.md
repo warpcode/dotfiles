@@ -12,7 +12,7 @@ argument-hint: "Jira issue key or URL"
 
 Thin Jira adapter for read-only criterion-to-code progress verification.
 Retrieve Jira context with `jira-api`, then apply the shared verification
-methodology in `../project-tracker/references/criterion-evidence-verification.md`.
+methodology in `../project-management/references/criterion-evidence-verification.md`.
 
 ## 1. Jira Retrieval Adapter
 
@@ -31,8 +31,8 @@ methodology in `../project-tracker/references/criterion-evidence-verification.md
 
 ## 2. Shared Verification & Completeness Rules
 
-Apply `../project-tracker/references/criterion-evidence-verification.md` (and
-`project-tracker` three-way reconciliation when checking PR stacks):
+Apply `../project-management/references/criterion-evidence-verification.md` (and
+`project-management` three-way reconciliation when checking PR stacks):
 - **Scoping & Evidence Packet**: Pin PR heads/bases, record linked-artifact
   facts, and perform delta-only re-checks if a PR head moves.
 - **1:1 Criterion Matrix**: Extract one row per issue key and testable

@@ -42,4 +42,4 @@ Every criterion must be testable without human ambiguity:
 - [ ] Code implemented against named target files.
 - [ ] Unit or regression test added verifying all AC.
 - [ ] Pull request authored with issue reference (`Closes #...`) or optional `Plan: <slug>:<TSK-xxx>` trailer.
-- [ ] CI validation passes (`./validate.sh`).
+- [ ] CI validation passes (`<validation-command>`).

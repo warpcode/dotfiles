@@ -49,4 +49,4 @@
 - [ ] All child stories and tasks closed with merged PR evidence.
 - [ ] Automated regression tests passing in CI.
 - [ ] Documentation updated in `docs/architecture/` and `docs/runbooks/`.
-- [ ] Plan status in `docs/plans/` marked `Done`.
+- [ ] Plan status in `docs/plans/` marked `Done` *(if using local `docs/plans/`)*.

@@ -6,7 +6,7 @@
 | Metadata | Details |
 |---|---|
 | **Author / Team** | [Author / Team] |
-| **Status** | Draft | In Review | Approved | In Development | Complete |
+| **Status** | Draft \| In Review \| Approved \| In Development \| Complete |
 | **Target Date** | YYYY-MM-DD |
 | **Target Milestone** | [Milestone / Release] |
 
