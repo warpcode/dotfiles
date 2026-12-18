@@ -27,7 +27,7 @@ Non-invasive verification to determine whether a file that has been emptied, sig
 
 ### Dynamic Reference Discovery
 Inspect known entrypoints and sourcing logic for dynamic or glob-based references:
-- **Zsh**: Check `dot_zsh/init.zsh` and any profile-specific init scripts for glob-based sourcing (e.g., `functions/**/*.zsh`).
+- **Shell Init**: Check `~/.zshrc`, `init.zsh`, and profile/plugin loader globs (e.g., `functions/**/*.zsh`).
 - **GitHub Actions**: Check `.github/workflows/` for hardcoded script paths.
 - **Standard Tools**: Check `bin/` or `scripts/` for wrappers that might expect the file.
 - **Bootstrapping & Packages**: Ensure the file is not required by a package-manager recipe or build script that lacks error handling for missing files.

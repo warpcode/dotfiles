@@ -1,4 +1,4 @@
-"""Tests for code-review/scripts/apply_mutation.py.
+"""Tests for code-engineering/scripts/apply_mutation.py.
 
 A mutation that silently does not apply proves nothing, so the "pattern not
 found" and "found fewer times than required" cases are hard errors rather than
@@ -134,6 +134,25 @@ class ApplyMutationTests(unittest.TestCase):
         res = run({"path": "../../etc/passwd", "old": "root", "new": "hacked"}, self.root)
         self.assertEqual(res.returncode, 2)
         self.assertIn("target path is outside root directory", res.stderr)
+
+    def test_missing_spec_file_exits_two(self):
+        res = subprocess.run(
+            [sys.executable, SCRIPT, os.path.join(self.root, "missing.json"), "--root", self.root],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("cannot read spec", res.stderr)
+
+    def test_self_test_exits_zero(self):
+        res = subprocess.run(
+            [sys.executable, SCRIPT, "--self-test"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
 
 
 if __name__ == "__main__":

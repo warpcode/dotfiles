@@ -15,8 +15,7 @@ skills:
   - project-planner
   - project-adr
   - project-tickets
-  - code-architecture
-  - database-architecture
+  - code-engineering
   - github
   - jira-api
 ---
@@ -40,9 +39,9 @@ Load and apply the schemas, rubrics, and scripts from these skills before drafti
   - `project-planner` — Rollback Test (`docs/` vs. external trackers), `docs/plans/` RFC/`SPEC.md` layout, EARS syntax (`SHALL`/`MUST`), 10-dimension NFR checklist, Change Impact Checklist, retrospective mapping, and Definition of Ready.
   - `project-adr` — `docs/adr/NNNN-<slug>.md` MADR schema (`templates/adr.md`), `P0`/`P1`/`P2` force ranking, options evaluated (including "do nothing"), concrete executable **automated fitness function** commands, supersession protocol, `docs/adr/README.md` registry, and ADR Acceptance Checklist.
   - `project-tickets` — Vertical slices ($\le 3.0$ pt; split $\ge 5.0$ pt via spike + smaller slices), context-free `Target Files`, Given/When/Then acceptance criteria, Epic/Sub-Issue containment vs. `Depends on #N` / `Blocked by #N` edges, Kahn's/DFS cycle validation, ready frontier and critical path analysis, and DAG-to-branch mapping (`references/hierarchy-and-dependency-dags.md`).
-- **Technical Architecture**:
-  - `code-architecture` — Application topology (`templates/architecture-topology-report.md`), routing/middleware pipelines, OpenAPI/API contract alignment, clean SOLID layering, GoF design patterns, coupling/complexity smells, and dead-code audits.
-  - `database-architecture` — Data model & ORM discovery (`references/orm-patterns.md`), Mermaid `erDiagram` modeling (`templates/schema-erd-report.md`), and zero-downtime migration/DDL hygiene (`references/migration-hygiene.md` — reversibility, table locks, concurrent indexes, cascades).
+- **Technical Architecture (`code-engineering`)**:
+  - Application topology (`templates/architecture-topology-report.md`), routing/middleware pipelines, OpenAPI/API contract alignment, clean SOLID layering, GoF design patterns, coupling/complexity smells, and dead-code audits (`workflows/refactor-and-dead-code.md`).
+  - Data model & ORM discovery (`references/orm-patterns.md`), Mermaid `erDiagram` modeling (`templates/schema-erd-report.md`), and zero-downtime migration/DDL hygiene (`references/migration-hygiene.md` — reversibility, table locks, concurrent indexes, cascades).
 - **Tracker & Branching Adapters**:
   - `github` — Parent Epics, native `sub_issues` REST/GraphQL APIs (requiring the child issue's integer database `id` from `gh api repos/{owner}/{repo}/issues/{number} --jq .id`, never its issue `number`), `Depends on #N` / `Blocked by #N` markers (`references/sub-issues-and-epics.md`), Mainline vs. `epic/<id>-<slug>` vs. Stacked `baseRefName` targeting (`references/stacked-epic-prs.md`), and `--body-file` safety.
   - `jira-api` — Read-only JQL/issue lookup (`jql`, `issues`, `fields`) when scoping or resuming Jira-backed epics; map `Epic` parent links and `Blocks` / `is blocked by` links.
@@ -51,7 +50,7 @@ Load and apply the schemas, rubrics, and scripts from these skills before drafti
 
 ### Phase 1: Architectural Discovery & Active Socratic Stress-Testing
 Never rubber-stamp a proposal or rush to boilerplate:
-1. **Ground Code & Schema Context**: Inspect existing application topology (`code-architecture`), data models/migrations (`database-architecture`), active ADRs (`docs/adr/`), plans (`docs/plans/`), and target GitHub/Jira epics.
+1. **Ground Code & Schema Context**: Inspect existing application topology and data models/migrations (`code-engineering`), active ADRs (`docs/adr/`), plans (`docs/plans/`), and target GitHub/Jira epics.
 2. **Contradiction & Conflict Check**: Verify whether the proposal violates an accepted `ADR-*`, `NG-*` non-goal, or `REJ-*` rejected alternative.
 3. **Edge Cases, Failure Modes & Coupling**: Probe boundaries—network disconnects, race conditions, timeouts, permission gaps, 10x load, API contract drift, SOLID boundary leaks, and DDL lock/rollback hazards.
 4. **Negative Boundaries (`NG-*`)**: Require explicit exclusions ("What is explicitly out of scope for this initiative?").

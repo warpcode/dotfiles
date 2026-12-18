@@ -9,10 +9,10 @@ Reference guide for locating and cataloging data models across major ORM framewo
 | Framework / Ecosystem | Primary Manifest Indicator | Default Model Location | Base Class / Decorator |
 |---|---|---|---|
 | **Laravel (PHP)** | `composer.json` (`laravel/framework`) | `app/Models/` or `app/` | `extends Model` |
-| **Prisma (TypeScript)** | `prisma/schema.prisma` | Generated client | `model Name { ... }` |
+| **Prisma (TypeScript)** | `prisma/schema.prisma` | `prisma/schema.prisma` | `model Name { ... }` |
 | **TypeORM (TypeScript)** | `package.json` (`typeorm`) | `src/entities/` | `@Entity()` |
-| **Django (Python)** | `requirements.txt` / `pyproject.toml` | `*/models.py` | `extends models.Model` |
-| **SQLAlchemy (Python)** | `requirements.txt` (`sqlalchemy`) | `models/` or `db/` | `Base = declarative_base()` |
+| **Django (Python)** | `requirements.txt` / `pyproject.toml` | `*/models.py` | `class Name(models.Model):` |
+| **SQLAlchemy (Python)** | `requirements.txt` (`sqlalchemy`) | `models/` or `db/` | `DeclarativeBase` / `declarative_base()` |
 | **GORM (Go)** | `go.mod` (`gorm.io/gorm`) | `models/` or `entity/` | `gorm.Model` struct embedding |
 
 ---
@@ -22,7 +22,7 @@ Reference guide for locating and cataloging data models across major ORM framewo
 1. **Locate Schema / Configuration**:
    - Check `config/database.php`, `schema.prisma`, `ormconfig.json`, or `.env` for database connection settings and driver.
 2. **Find Model Base Classes**:
-   - Grep for `extends Model`, `@Entity`, or `Base = declarative_base()`.
+   - Grep for `extends Model`, `@Entity`, `model `, `models.Model`, `DeclarativeBase`, `declarative_base()`, or `gorm.Model`.
 3. **Inventory All Entities**:
    - List all files inheriting from the base model to produce a complete list of application domain entities.
 

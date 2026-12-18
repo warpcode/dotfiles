@@ -1,4 +1,4 @@
-"""End-to-end tests for code-review/scripts/mutation_check.sh.
+"""End-to-end tests for code-engineering/scripts/mutation_check.sh.
 
 The three verdicts are the whole point of the script, because they separate an
 actionable finding from a non-finding:
@@ -7,9 +7,7 @@ actionable finding from a non-finding:
   SURVIVED      no test catches it                -> this PR's gap, report it
   PRE-EXISTING  the base branch also fails         -> repo-wide, follow-up only
 
-That distinction is what SKILL.md learned the hard way on 2026-10-03
-(warpcode/cloakenv#209), so it is pinned here. The fixtures use a real Go
-module and real `go test` runs rather than a stubbed runner.
+The fixtures use a real Go module and real `go test` runs rather than a stubbed runner.
 
 Skipped when `go` is unavailable, since CI for this repo does not install it.
 """

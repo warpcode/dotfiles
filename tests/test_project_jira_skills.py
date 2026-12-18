@@ -66,8 +66,7 @@ class TestProjectJiraSkills(unittest.TestCase):
             "project-planner",
             "project-adr",
             "project-tickets",
-            "code-architecture",
-            "database-architecture",
+            "code-engineering",
             "github",
             "jira-api",
         ):

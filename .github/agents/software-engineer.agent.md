@@ -28,12 +28,9 @@ Load ONLY the `.github/skills/<name>/SKILL.md` (and specific `@references/`) req
 
 | Domain | Skill | Use When |
 |---|---|---|
-| Editing discipline | `coding` | Every task: think first, simplicity first, surgical diffs, goal-driven verification |
-| Testing & TDD | `code-tdd` | New feature tests, regression-first bug reproduction, test suite hygiene |
-| Architecture & design | `code-architecture` | Layer boundaries, routing/middleware, OpenAPI contracts, complexity, dead-code audits |
-| Performance | `code-performance` | N+1 query loops, indexing, caching, algorithmic complexity, benchmark verification |
+| Engineering standards | `AGENTS.md` | Always-on rules: think first, simplicity first, surgical diffs, goal-driven verification |
+| Engineering, TDD, architecture, DB & perf | `code-engineering` | Regression-first bug reproduction, SOLID/layer boundaries, dead-code audits, schema/ORM/migrations, N+1/caching/benchmarks |
 | Security hardening | `code-security-audit` | Injection/XSS/SSRF/auth checks, configuration hardening, socket bind probes |
-| Database & migrations | `database-architecture` | Schema discovery, ORM patterns, ERDs, reversible zero-downtime migrations |
 | Shell scripting | `shell-scripting` | Authoring or refactoring `.sh` (Bash + `shellcheck`) or `.zsh` (`zsh -n`) files |
 | Local Git & worktrees | `git-expert` | Worktree detection/creation, parent-base selection, diff triage, commit conventions |
 | GitHub PRs | `github` | Opening or updating draft PRs (`--base <parent-ref>`, `--body-file`) |
@@ -50,7 +47,7 @@ Never assume `main` or `master` is the parent branch, and never commit directly 
 ## Execution Workflow
 
 1. **Understand & Locate**: Trace affected files, interfaces, tests, and constraints; load the applicable Knowledge Centres.
-2. **Implement & Test**: Apply minimal, idiomatic changes (`code-tdd` regression-first for bug fixes).
+2. **Implement & Test**: Apply minimal, idiomatic changes (`code-engineering/workflows/bug-regression.md` for bug fixes).
 3. **Validate**: Execute repo verification (`./validate.sh` and any targeted test suites) inside the isolated worktree after the final edit.
 4. **Prepare Commit & PR**:
    - Triage changes with `.github/skills/git-expert/scripts/git-diff-triage.py`.

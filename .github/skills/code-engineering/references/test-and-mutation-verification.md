@@ -13,7 +13,7 @@ When a diff modifies only test files without touching production code, "all N te
 
 ---
 
-## 2. Mutation Verification (`scripts/mutation_check.sh` & `scripts/apply_mutation.py`)
+## 2. Mutation Verification (`@scripts/mutation_check.sh` & `@scripts/apply_mutation.py`)
 
 Prove assertions bite by mutating one branch of the code under test and confirming a *named* test or subtest fails. Never hand-roll ad-hoc shell `run_mut` functions or inline Python source rewriters.
 
@@ -26,11 +26,11 @@ Prove assertions bite by mutating one branch of the code under test and confirmi
 ### Workflow
 1. Pre-validate the mutation spec JSON array against the target root so indentation and occurrence counts are verified before running tests:
    ```bash
-   python3 <skills-dir>/code-review/scripts/apply_mutation.py --check --root <head-dir> <mutations.json>
+   python3 <skill-dir>/scripts/apply_mutation.py --check --root <head-dir> <mutations.json>
    ```
 2. Run mutation verification against PR head and base worktrees:
    ```bash
-   bash <skills-dir>/code-review/scripts/mutation_check.sh \
+   bash <skill-dir>/scripts/mutation_check.sh \
      --pr <n> --spec <mutations.json> --test-cmd "<whole-package-test-cmd>"
    ```
 
@@ -48,11 +48,11 @@ Spec format (JSON array; `"new": ""` deletes matched text, `"count"` defaults to
 
 ---
 
-## 3. CI Test Coverage Audit (`scripts/audit_ci_test_coverage.sh`)
+## 3. CI Test Coverage Audit (`@scripts/audit_ci_test_coverage.sh`)
 
 Never take "all tests pass" or "verified with `unittest`" claims at face value if CI does not discover or trigger those test files:
 ```bash
-bash <skills-dir>/code-review/scripts/audit_ci_test_coverage.sh \
+bash <skill-dir>/scripts/audit_ci_test_coverage.sh \
   --repo <owner>/<repo> [--ref origin/master] [test/path ...]
 ```
 - Reports detected test files on the ref, test-runner invocations in `.github/workflows/*.yml`, and `paths:` filters that can skip CI on partial diffs.

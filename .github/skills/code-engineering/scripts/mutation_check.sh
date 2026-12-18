@@ -9,21 +9,16 @@
 # heredoc re-definitions of `run_mut` in a single review session, each with its
 # own `cp .bak` / restore dance.
 #
-# Four rules this script encodes, each learned from a wrong finding:
-#   1. Run the WHOLE PACKAGE, never a `-run` filter. A filtered run over the
-#      PR's own table reports a gap a sibling test already closes (verified
-#      2026-10-03 on warpcode/cloakenv#209: a filtered run showed double-quote
-#      escaping unprotected, while `go test ./internal/engine/ -count=1` fails
-#      the pre-existing TestMatchCommandRule_Security/Double_quoted_template_expansion).
+# Four rules this script encodes:
+#   1. Run the WHOLE PACKAGE, never a `-run` filter. A filtered run over a
+#      PR's own table reports a gap a sibling test already closes.
 #   2. Compare against the BASE branch too, to separate "this PR added an
 #      untested branch" from "already untested repo-wide" (the latter is at
 #      most a follow-up issue).
 #   3. A mutation no test kills is a FINDING, not a pass. Report which subtest
 #      caught each surviving mutation by name.
 #   4. A case whose name implies a guard may actually pin a different,
-#      downstream guard (verified 2026-10-03 on #209: neutering
-#      isValidGroupNameOrNum left the package green because findGroupIndex
-#      returning -1 shadowed it). Read the failure list before concluding.
+#      downstream guard. Read the failure list before concluding.
 #
 # Usage:
 #   mutation_check.sh --pr N --spec mutations.json --test-cmd "go test ./pkg/ -count=1" [options]
@@ -38,7 +33,8 @@
 #                       ---\ FAIL|^FAIL|^\s*--- FAIL|failed|FAILED|test_.*\.\.\. FAILED
 #   --skip-base         do not run the base branch (faster; loses rule 2)
 #   --keep              leave the worktrees in place for manual inspection
-#   --root DIR          worktree parent        [default: /tmp/opencode/wt]
+#   --root DIR          worktree parent        [default: ${TMPDIR:-/tmp}/wt]
+#   --self-test         run built-in dependency/syntax check and exit
 #   -h, --help          show this help
 #
 # Mutation spec FORMAT (JSON array):
@@ -72,7 +68,7 @@ APPLY="$SCRIPT_DIR/apply_mutation.py"
 die() { printf 'mutation_check: %s\n' "$*" >&2; exit 2; }
 
 pr=""; spec=""; test_cmd=""; fail_regex=""
-skip_base=0; keep=0; root="/tmp/opencode/wt"
+skip_base=0; keep=0; root="${TMPDIR:-/tmp}/wt"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -83,6 +79,13 @@ while [[ $# -gt 0 ]]; do
     --root)      root="${2:-}"; shift 2 ;;
     --skip-base) skip_base=1; shift ;;
     --keep)      keep=1; shift ;;
+    --self-test)
+      [[ -f "$APPLY" ]] || die "missing $APPLY"
+      command -v jq >/dev/null 2>&1 || die "jq is required"
+      python3 "$APPLY" --self-test >/dev/null
+      echo "self-test : PASS"
+      exit 0
+      ;;
     -h|--help)   sed -n '2,60p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)           die "unknown argument: $1" ;;
   esac

@@ -1,11 +1,9 @@
-"""Tests for code-review/scripts/audit_ci_test_coverage.sh.
+"""Tests for code-engineering/scripts/audit_ci_test_coverage.sh.
 
 Two behaviours matter:
 
 * correctness of the verdict -- "NO test file is named in any workflow" is the
-  finding that makes a PR's "all tests pass" body claim unfalsifiable, and it
-  fired on warpcode/dotfiles#142 where a new injection regression test was
-  never executed by any workflow;
+  finding that makes a PR's "all tests pass" body claim unfalsifiable;
 * the workflow-body cache. The original implementation called `file_body` (one
   `git show`) inside a workflows x tests loop, so 20 workflows x 800 test files
   meant 16,000 `git show` invocations and ~45s. That is pinned here by counting
@@ -195,6 +193,15 @@ class CiCoverageTests(unittest.TestCase):
         elapsed = time.monotonic() - start
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertLess(elapsed, 15, f"took {elapsed:.1f}s -- caching regressed")
+
+    def test_local_mode_works_without_origin_master_or_main(self):
+        self.git("remote", "remove", "origin")
+        self.write("tests/test_a.py", "def test_x(): pass\n")
+        self.workflow("ci.yml", "name: ci\njobs:\n  t:\n    steps:\n      - run: python3 -m unittest discover -s tests\n")
+        self.commit()
+        res, _ = self.run_script("--local")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("(working tree)", res.stdout)
 
 
 if __name__ == "__main__":

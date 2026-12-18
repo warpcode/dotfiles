@@ -22,7 +22,9 @@ Exit codes:
 """
 import argparse
 import json
+import os
 import sys
+import tempfile
 
 
 def fail(msg: str, code: int) -> "int":
@@ -39,15 +41,43 @@ def main() -> int:
                     help="directory the mutation path is relative to (default: .)")
     ap.add_argument("--check", action="store_true",
                     help="report whether old is present, then exit without writing")
+    ap.add_argument("--self-test", action="store_true",
+                    help="run built-in assertions and exit")
     args = ap.parse_args()
 
-    raw = sys.stdin.read() if args.spec == "-" else open(args.spec, encoding="utf-8").read()
+    if args.self_test:
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = os.path.join(tmp, "sample.txt")
+            spec = os.path.join(tmp, "spec.json")
+            with open(sample, "w", encoding="utf-8") as fh:
+                fh.write("a\na\n")
+            with open(spec, "w", encoding="utf-8") as fh:
+                json.dump({"path": "sample.txt", "old": "a", "new": "b"}, fh)
+            old_argv = sys.argv
+            try:
+                sys.argv = ["apply_mutation.py", spec, "--root", tmp]
+                rc = main()
+                assert rc == 0, f"expected 0, got {rc}"
+                with open(sample, encoding="utf-8") as fh:
+                    assert fh.read() == "b\na\n"
+            finally:
+                sys.argv = old_argv
+        print("self-test : PASS")
+        return 0
+
+    if args.spec == "-":
+        raw = sys.stdin.read()
+    else:
+        try:
+            with open(args.spec, encoding="utf-8") as fh:
+                raw = fh.read()
+        except OSError as exc:
+            return fail(f"cannot read spec {args.spec}: {exc}", 2)
     try:
         mut_data = json.loads(raw)
     except json.JSONDecodeError as exc:
         return fail(f"spec is not valid JSON: {exc}", 2)
 
-    import os
     root_abs = os.path.abspath(args.root)
 
     def resolve(path: str):
@@ -106,7 +136,7 @@ def main() -> int:
     old, new = mut["old"], mut["new"]
     count = int(mut.get("count", 1))
 
-    # Replace the LAST `count` occurrence(s) from the front in a single pass so
+    # Replace the FIRST `count` occurrence(s) from the front in a single pass so
     # overlapping patterns cannot shift the offsets mid-replacement.
     out, pos, done = [], 0, 0
     while done < count:

@@ -28,9 +28,17 @@ Never perform breaking schema changes (e.g. renaming a column or dropping a colu
 
 ---
 
-## 3. Reversibility & Rollback Integrity
+## 3. Foreign-Key Cascades & Referential Integrity
 
-- Every `up()` migration MUST have an exact corresponding `down()` method.
+- Choose `ON DELETE` explicitly (`RESTRICT`/`NO ACTION`, `CASCADE`, or `SET NULL`) based on domain ownership rather than leaving implicit defaults.
+- **Lock & Blast-Radius Risk**: Deleting a parent row with `ON DELETE CASCADE` acquires row locks across every child table and can trigger massive cascading deletes/locks in production. For high-cardinality trees, soft-delete or batch-delete children before removing the parent.
+- **Index Requirement**: Always index foreign-key columns on child tables so parent deletes and `ON DELETE CASCADE`/`SET NULL` checks do not trigger sequential scans.
+
+---
+
+## 4. Reversibility & Rollback Integrity
+
+- Pair every `up()` migration with a tested `down()` method whenever the schema tool and data change support rollback (note: forward-only tools such as Prisma Migrate or irreversible data backfills require explicit documented forward-fix/restore runbooks).
 - Never write destructive irreversible operations in `down()` (such as dropping unrelated tables).
 - Verify migrations rollback cleanly in testing environments before deploying.
 

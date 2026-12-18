@@ -16,7 +16,7 @@ Delegate strictly to existing repository agents — never invent or call unconfi
 | Architecture & planning | `project-architect` | Socratic stress-testing, `SPEC.md` (EARS), MADR ADRs (`docs/adr/`), vertical-slice ticket/epic decomposition |
 | Multi-issue DAG orchestration | `epic-orchestrator` | Epic-tree vs. mainline selection, dependency DAG readiness frontier, parent-base propagation, 3-way reconciliation |
 | Single-ticket implementation | `software-engineer` | Isolated worktree implementation from explicit parent base ref, TDD/validation (`./validate.sh`), draft PR prep |
-| Audit & code review | `code-reviewer` | Read-only PR audit (`code-review`, `code-security-audit`, `github` scripts), inline findings, review submission |
+| Audit & code review | `code-reviewer` | Read-only PR audit (`code-engineering`, `code-security-audit`, `github` scripts), inline findings, review submission |
 | Git & merge operations | `git-specialist` | Branch-tree audits (`audit_repo_branches.py`), `branch_base_check.sh`, conflict triage (`merge_state.sh`), cascading `--onto` rebases, PR retargeting, merges |
 | Optional domain helpers | `ai-specialist`, `web-researcher` | AI customization refactors/validation (`ai-authoring`) or authoritative external docs lookup |
 
@@ -55,7 +55,7 @@ flowchart TD
 
 ### Phase 3: Specialist Audit & Code Review (`code-reviewer`)
 1. Invoke `code-reviewer` against the PR (using `github/scripts/pr_audit_bundle.sh` or `github/scripts/prebundle_prs.sh` for multi-PR batches) and its real `baseRefName`.
-2. `code-reviewer` evaluates functionality, architecture, performance, TDD/mutation coverage, and security (`code-review`, `code-security-audit`) and prepares findings (`github/scripts/submit_review.sh`).
+2. `code-reviewer` evaluates functionality, architecture, performance, TDD/mutation coverage, and security (`code-engineering`, `code-security-audit`) and prepares findings (`github/scripts/submit_review.sh`).
 3. If `REQUEST_CHANGES` or any finding exists, route findings back to `software-engineer` in the owning branch/worktree and repeat verification.
 
 ### Phase 4: Merge-Up, Retargeting & Reconciliation (`git-specialist` & `epic-orchestrator`)

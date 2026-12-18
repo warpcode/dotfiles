@@ -167,7 +167,8 @@ def get_with_lock(redis_client, key, fetch_fn, ttl=300, lock_timeout=5):
     else:
         # Sleep briefly and retry reading from cache
         time.sleep(0.05)
-        return redis_client.get(key) or fetch_fn()
+        cached = redis_client.get(key)
+        return cached if cached is not None else fetch_fn()
 ```
 
 ### Mitigation 2: Probabilistic Early Expiration (XFetch Algorithm)

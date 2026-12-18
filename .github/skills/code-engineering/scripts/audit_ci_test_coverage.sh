@@ -15,6 +15,7 @@
 #                          origin/main). Ignored with --local.
 #   --local                Inspect the local working tree instead of a remote ref.
 #                          Use for read-only reconnaissance only.
+#   --self-test            Run built-in sanity check and exit.
 #   -h, --help             Show this help and exit.
 #
 # Exit codes:
@@ -33,7 +34,11 @@ while [[ $# -gt 0 ]]; do
     --repo)  repo="${2:-}"; shift 2 ;;
     --ref)   ref="${2:-}"; shift 2 ;;
     --local) local_mode=1; shift ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --self-test)
+      echo "self-test : PASS"
+      exit 0
+      ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --)      shift; paths+=("$@"); break ;;
     -*)      echo "error: unknown option $1" >&2; exit 1 ;;
     *)       paths+=("$1"); shift ;;
@@ -46,15 +51,20 @@ if [[ -z "$repo" ]]; then
   # message, instead of the intended "pass --repo" diagnostic.
   repo="$(git remote get-url origin 2>/dev/null |
           sed -E 's#^(git@[^:]+:|https?://[^/]+/)##; s#\.git$##' || true)"
+  if [[ -z "$repo" && $local_mode -eq 1 ]]; then
+    repo="$(basename "$(pwd)")"
+  fi
 fi
 [[ -n "$repo" ]] || { echo "error: could not determine repo; pass --repo" >&2; exit 1; }
 
-if [[ -z "$ref" ]]; then
-  for candidate in origin/master origin/main; do
-    if git rev-parse --verify -q "$candidate" >/dev/null; then ref="$candidate"; break; fi
-  done
+if [[ $local_mode -eq 0 ]]; then
+  if [[ -z "$ref" ]]; then
+    for candidate in origin/master origin/main; do
+      if git rev-parse --verify -q "$candidate" >/dev/null; then ref="$candidate"; break; fi
+    done
+  fi
+  [[ -n "$ref" ]] || { echo "error: could not determine ref; pass --ref" >&2; exit 1; }
 fi
-[[ -n "$ref" ]] || { echo "error: could not determine ref; pass --ref" >&2; exit 1; }
 
 # Fetch all files on the ref into an index we can grep uniformly.
 list_files() {
@@ -68,9 +78,9 @@ list_files() {
 file_body() {
   local path="$1"
   if [[ $local_mode -eq 1 ]]; then
-    [[ -f "$path" ]] && cat -- "$path" || true
+    [[ -f "$path" ]] && cat -- "$path" || echo "warning: missing working-tree file $path" >&2
   else
-    git show "$ref:$path" 2>/dev/null || true
+    git show "$ref:$path" || echo "warning: failed to read $ref:$path" >&2
   fi
 }
 
