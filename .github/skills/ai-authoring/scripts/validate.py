@@ -11,14 +11,16 @@ against the key rules documented in ../SKILL.md:
   - frontmatter `description`: present, <=1024 chars (platform cap),
     states when to use the skill
   - body <=500 lines (progressive-disclosure budget)
-  - every referenced resource path (references/, templates/, scripts/,
-    assets/) exists relative to the skill folder; fenced code blocks are
-    ignored so illustrative examples do not false-positive
+  - every referenced resource path (references/, workflows/, templates/,
+    scripts/, assets/) exists relative to the skill folder; fenced code blocks
+    are ignored so illustrative examples do not false-positive
   - bundled scripts compile: *.py -> py_compile.compile (in-process),
     *.sh -> bash -n, *.zsh -> zsh -n
   - workflow scriptability: SKILL.md does not hand-roll loops and does not
     document long command chains the agent must execute one call at a time
     (WARN only - prose guidance to bundle workflows into scripts)
+  - evals/evals.json validity: schema, positive/negative triggers, assertions,
+    and 100% workflows/*.md coverage (WARN if missing/legacy unless --strict-evals)
   - bundled script usage: empirical conversation usage check via search_tools.py
     identifying active, low usage, and obsolete scripts (--audit-script-usage,
     default 200 sessions)
@@ -37,6 +39,7 @@ check fails.
 """
 
 import argparse
+import json
 import os
 import py_compile
 import re
@@ -106,7 +109,7 @@ NEGATION_RE = re.compile(
 )
 MAX_SCRIPTABILITY_CHAIN = 2
 RESOURCE_RE = re.compile(
-    r"(?<![\w/.])@?((?:\.\./[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:references|templates|scripts|assets)/[\w][\w./-]*[.\w])"
+    r"(?<![\w/.])@?((?:\.\./[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:references|workflows|templates|scripts|assets)/[\w][\w./-]*[.\w])"
 )
 SCRIPT_CHECKS = {
     ".sh": ["bash", "-n"],
@@ -298,7 +301,7 @@ def strip_fenced_blocks(lines):
     return out
 
 
-def validate_skill(skill_dir, audit_script_usage=False, sessions=200):
+def validate_skill(skill_dir, audit_script_usage=False, sessions=200, strict_evals=False):
     """Return a list of (check, status, detail); status is PASS/FAIL/WARN."""
     results = []
 
@@ -369,7 +372,7 @@ def validate_skill(skill_dir, audit_script_usage=False, sessions=200):
                     missing.append(f"{source_label}: {ref}" if source_label else ref)
 
     _scan_resources(body_lines)
-    for subdir_name in ("references", "templates"):
+    for subdir_name in ("references", "workflows", "templates"):
         subdir = skill_dir / subdir_name
         if not subdir.is_dir():
             continue
@@ -429,8 +432,11 @@ def validate_skill(skill_dir, audit_script_usage=False, sessions=200):
         scripts_dir = skill_dir / "scripts"
         env = os.environ.copy()
         env["PYTHONPATH"] = "."
+        venv_py = scripts_dir / ".venv" / "bin" / "python"
         if (scripts_dir / "pyproject.toml").is_file() and shutil.which("uv"):
             cmd = ["uv", "run", "--locked", "python", "-m", "unittest", "discover", "-s", "tests"]
+        elif (scripts_dir / "pyproject.toml").is_file() and venv_py.is_file():
+            cmd = [str(venv_py), "-m", "unittest", "discover", "-s", "tests"]
         else:
             cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]
         test_proc = subprocess.run(
@@ -467,9 +473,123 @@ def validate_skill(skill_dir, audit_script_usage=False, sessions=200):
                 add("orphan-scripts", "PASS")
 
     results.append(_check_scriptability(body_lines)[0])
+    results.append(_check_evals(skill_dir, name or folder, strict_evals=strict_evals))
     if audit_script_usage:
         results.append(_check_bundled_script_usage(skill_dir, sessions=sessions))
     return results
+
+
+def _check_evals(skill_dir, skill_name, strict_evals=False):
+    """Validate evals/evals.json presence, schema, trigger sets, and workflow coverage."""
+    evals_path = skill_dir / "evals" / "evals.json"
+    legacy_path = skill_dir / "evals.json"
+    wf_dir = skill_dir / "workflows"
+    wf_files = sorted(
+        f"workflows/{p.name}"
+        for p in wf_dir.glob("*.md")
+        if p.is_file()
+    ) if wf_dir.is_dir() else []
+
+    if not evals_path.is_file():
+        if legacy_path.is_file():
+            status = "FAIL" if strict_evals else "WARN"
+            return ("evals-valid", status, "legacy evals.json at skill root; move to evals/evals.json")
+        if wf_files:
+            return ("evals-valid", "FAIL", f"workflows present ({', '.join(wf_files)}) but evals/evals.json is missing")
+        status = "FAIL" if strict_evals else "WARN"
+        return ("evals-valid", status, "missing evals/evals.json")
+
+    try:
+        data = json.loads(evals_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        return ("evals-valid", "FAIL", f"invalid evals/evals.json: {e}")
+
+    if not isinstance(data, dict):
+        return ("evals-valid", "FAIL", "evals/evals.json root must be a JSON object")
+    if data.get("skill_name") != skill_name:
+        return ("evals-valid", "FAIL", f"evals/evals.json skill_name {data.get('skill_name')!r} != {skill_name!r}")
+
+    evals = data.get("evals")
+    if not isinstance(evals, list) or not evals:
+        return ("evals-valid", "FAIL", "evals/evals.json must contain a non-empty 'evals' list")
+
+    warns = []
+    fails = []
+    if len(evals) < 3:
+        msg = f"evals list has {len(evals)} case(s); expected >= 3"
+        (fails if strict_evals else warns).append(msg)
+
+    eval_wfs = set()
+    for idx, item in enumerate(evals):
+        if not isinstance(item, dict):
+            fails.append(f"evals[{idx}] must be an object")
+            continue
+        if item.get("id") is None or item.get("id") == "":
+            fails.append(f"evals[{idx}] missing id")
+        for req in ("name", "prompt", "expected_output"):
+            val = item.get(req)
+            if not isinstance(val, str) or not val.strip():
+                fails.append(f"evals[{idx}] missing non-empty {req!r}")
+        assertions = item.get("assertions")
+        if assertions is None or (isinstance(assertions, list) and len(assertions) == 0):
+            msg = f"evals[{idx}] missing assertions"
+            (fails if strict_evals else warns).append(msg)
+        elif not isinstance(assertions, list) or not all(isinstance(a, str) and a.strip() for a in assertions):
+            fails.append(f"evals[{idx}].assertions must be a list of non-empty strings")
+        wf_ref = item.get("workflow")
+        if wf_ref is not None:
+            if not isinstance(wf_ref, str) or not (skill_dir / wf_ref).is_file():
+                fails.append(f"evals[{idx}].workflow {wf_ref!r} not found")
+            else:
+                eval_wfs.add(wf_ref)
+
+    triggers = data.get("triggers")
+    trig_wfs = set()
+    if triggers is None:
+        msg = "evals/evals.json missing 'triggers' list"
+        (fails if strict_evals else warns).append(msg)
+    elif not isinstance(triggers, list):
+        fails.append("evals/evals.json 'triggers' must be a list")
+    else:
+        pos = 0
+        neg = 0
+        for idx, t in enumerate(triggers):
+            if not isinstance(t, dict):
+                fails.append(f"triggers[{idx}] must be an object")
+                continue
+            q = t.get("query")
+            st = t.get("should_trigger")
+            if not isinstance(q, str) or not q.strip():
+                fails.append(f"triggers[{idx}] missing non-empty 'query'")
+            if not isinstance(st, bool):
+                fails.append(f"triggers[{idx}] 'should_trigger' must be boolean")
+            elif st:
+                pos += 1
+            else:
+                neg += 1
+            ewf = t.get("expected_workflow")
+            if ewf is not None:
+                if not isinstance(ewf, str) or not (skill_dir / ewf).is_file():
+                    fails.append(f"triggers[{idx}].expected_workflow {ewf!r} not found")
+                elif st is True:
+                    trig_wfs.add(ewf)
+        if pos < 5 or neg < 5:
+            msg = f"triggers need >= 5 positive and >= 5 negative queries (got {pos}+/{neg}-)"
+            (fails if strict_evals else warns).append(msg)
+
+    if wf_files:
+        uncovered_eval = [w for w in wf_files if w not in eval_wfs]
+        uncovered_trig = [w for w in wf_files if w not in trig_wfs]
+        if uncovered_eval:
+            fails.append(f"workflows missing from evals[].workflow: {', '.join(uncovered_eval)}")
+        if uncovered_trig:
+            fails.append(f"workflows missing from positive triggers[].expected_workflow: {', '.join(uncovered_trig)}")
+
+    if fails:
+        return ("evals-valid", "FAIL", "; ".join(fails))
+    if warns:
+        return ("evals-valid", "WARN", "; ".join(warns))
+    return ("evals-valid", "PASS", "")
 
 
 def _scriptability_findings(prose_lines):
@@ -756,6 +876,8 @@ def _self_test():
              lambda: _expect(_parse_flat_yaml("a: >-2\n  x\n  y") == {"a": "x y"})),
             ("flat-yaml-bad-block-indicator-rejected",
              lambda: _expect_raises(ValueError, lambda: _parse_flat_yaml("a: >x\n  x"))),
+            ("workflows-subdir-resource-validated",
+             lambda: _test_workflows_and_evals(tmp)),
         ]
 
         results = []
@@ -773,6 +895,43 @@ def _self_test():
         failed |= status == "FAIL"
     print(f"  result : {'FAIL' if failed else 'PASS'}")
     return 1 if failed else 0
+
+
+def _test_workflows_and_evals(tmp):
+    wf_skill = tmp / "wf-skill"
+    (wf_skill / "workflows").mkdir(parents=True)
+    (wf_skill / "references").mkdir(parents=True)
+    (wf_skill / "evals").mkdir(parents=True)
+    (wf_skill / "references" / "rules.md").write_text("# Rules\n")
+    (wf_skill / "workflows" / "check.md").write_text("# Check\nSee `@references/rules.md`.\n")
+    (wf_skill / "SKILL.md").write_text(
+        "---\n"
+        "name: wf-skill\n"
+        "description: >\n"
+        "  Workflow skill. Use when checking workflow validation.\n"
+        "---\n"
+        "# WF Skill\n"
+        "Run `@workflows/check.md` with `@references/rules.md`.\n"
+    )
+    triggers = [{"query": f"pos {i}", "should_trigger": True, "expected_workflow": "workflows/check.md"} for i in range(5)]
+    triggers += [{"query": f"neg {i}", "should_trigger": False} for i in range(5)]
+    evals = [
+        {
+            "id": i,
+            "name": f"case-{i}",
+            "workflow": "workflows/check.md",
+            "prompt": f"Run check {i}",
+            "expected_output": "Report generated",
+            "assertions": ["Cites rules.md"],
+        }
+        for i in range(3)
+    ]
+    (wf_skill / "evals" / "evals.json").write_text(
+        json.dumps({"skill_name": "wf-skill", "triggers": triggers, "evals": evals})
+    )
+    res = validate_skill(wf_skill, strict_evals=True)
+    bad_statuses = [f"{c}:{s}:{d}" for c, s, d in res if s in ("FAIL", "WARN")]
+    assert not bad_statuses, bad_statuses
 
 
 def _expect(cond, msg="assertion failed"):
@@ -809,6 +968,11 @@ def main(argv=None):
         help="max recent conversation sessions to scan for script audit (default: 200)",
     )
     ap.add_argument(
+        "--strict-evals",
+        action="store_true",
+        help="fail if evals/evals.json is missing, legacy, or lacks triggers/assertions",
+    )
+    ap.add_argument(
         "--json",
         action="store_true",
         help="output results as structured JSON",
@@ -827,6 +991,7 @@ def main(argv=None):
             d,
             audit_script_usage=args.audit_script_usage,
             sessions=args.sessions,
+            strict_evals=args.strict_evals,
         )
         ok = not any(s == "FAIL" for _, s, _ in results)
         failed |= not ok

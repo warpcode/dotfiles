@@ -1,0 +1,93 @@
+{
+  "skill_name": "ai-authoring",
+  "triggers": [
+    {
+      "query": "Create a new agent skill package with SKILL.md, workflows, and evals",
+      "should_trigger": true,
+      "expected_workflow": "workflows/run-skill-evals.md"
+    },
+    {
+      "query": "Validate my .github/skills/my-skill directory and check eval coverage",
+      "should_trigger": true,
+      "expected_workflow": "workflows/run-skill-evals.md"
+    },
+    {
+      "query": "Run trigger routing evals on our consolidated skill description",
+      "should_trigger": true,
+      "expected_workflow": "workflows/run-skill-evals.md"
+    },
+    {
+      "query": "Should this procedure live in a skill workflow, a subagent, or an AGENTS.md rule?",
+      "should_trigger": true
+    },
+    {
+      "query": "Audit our lifecycle hooks.json and validate our Antigravity subagent frontmatter",
+      "should_trigger": true
+    },
+    {
+      "query": "Review this past conversation transcript and tell me why the agent took 40 tool calls",
+      "should_trigger": false,
+      "expected_skill": "ai-conversation-review"
+    },
+    {
+      "query": "Run agy -p with a JSON schema to summarize today's syslog errors",
+      "should_trigger": false,
+      "expected_skill": "google-antigravity-cli"
+    },
+    {
+      "query": "Review this PR diff for SQL injection and missing unit tests",
+      "should_trigger": false,
+      "expected_skill": "code-review"
+    },
+    {
+      "query": "Write an ADR with fitness functions for choosing Postgres over SQLite",
+      "should_trigger": false,
+      "expected_skill": "project-adr"
+    },
+    {
+      "query": "Rebase my stacked PR branch onto the updated parent branch",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "validate-skill-and-run-evals-schema",
+      "workflow": "workflows/run-skill-evals.md",
+      "prompt": "Validate the ai-authoring skill package strictly and verify its eval schema and workflow coverage.",
+      "expected_output": "Runs validate.py --strict-evals and run_evals.py --mode schema against .github/skills/ai-authoring and reports zero FAILs.",
+      "files": [],
+      "assertions": [
+        "Runs python3 <skill-dir>/scripts/validate.py --strict-evals on the target skill",
+        "Runs python3 <skill-dir>/scripts/run_evals.py --mode schema on the target skill",
+        "Reports pass/fail status for evals-valid and workflow coverage"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "design-skill-with-workflows-subfolder",
+      "workflow": "workflows/run-skill-evals.md",
+      "prompt": "Design a new cross-tool skill package for database migration checklists, making sure single-agent steps and multi-agent orchestration stay in the right layers and evals are enforced.",
+      "expected_output": "Proposes SKILL.md (<120 lines, 1-hop routing table), workflows/ for portable single-agent steps, references/ for static facts, and evals/evals.json with triggers and assertions, while placing multi-agent orchestration in an agent.",
+      "files": [],
+      "assertions": [
+        "Separates portable single-agent steps into workflows/ and declarative knowledge into references/",
+        "Keeps SKILL.md as a 1-hop routing hub linking both workflows and references",
+        "Includes evals/evals.json with >=5 positive/negative triggers and >=3 task evals"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "audit-artifact-placement-boundary",
+      "prompt": "A team put a 15-line bash for-loop, a role persona, and a PreToolUse security gate inside a SKILL.md file. Identify every layer boundary violation and where each piece belongs.",
+      "expected_output": "Identifies that scripts/ owns loops, agents/*.agent.md owns role personas and orchestration, and hooks/ owns deterministic PreToolUse enforcement.",
+      "files": [],
+      "assertions": [
+        "Flags the bash loop in SKILL.md and routes it to scripts/",
+        "Routes the role persona to an agent definition rather than SKILL.md or workflows/",
+        "Routes the PreToolUse enforcement gate to hooks"
+      ]
+    }
+  ]
+}

@@ -76,7 +76,7 @@ Coordinator agents synthesize subagent findings into final user responses. Make 
 
 ## 6. No Evals for Pure Subagents
 
-Unlike agent skills (which use test suites and trigger benchmarks in `evals.md`), subagents are **role personas**. 
+Unlike agent skills (which use test suites and trigger benchmarks in `evals/evals.json` via `workflows/run-skill-evals.md`), subagents are **role personas**. 
 - Subagents are validated via **schema correctness**, **least-privilege tool enforcement**, **trigger clarity in descriptions**, and **prompt completeness**.
 - When testing a new subagent, verify it by spawning it on a targeted, realistic task and verifying that it stays within its sandbox and produces the expected output contract.
 

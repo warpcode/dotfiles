@@ -205,7 +205,7 @@ run_zsh_tests() {
         printf -- '--- %s\n' "$suite"
         zsh "$suite" || failed=1
     done
-    if [ "$ran" -eq 0 ]; then
+    if [ "$ran" -eq 0 ] && [ "$CHANGED" -eq 0 ]; then
         printf 'no zsh test suites found\n' >&2
         return 1
     fi
@@ -291,8 +291,10 @@ skip_root_suites="test_ai_guard test_software_hooks"
 exec_skill_unittest() {
     local scripts_dir="$1"
     shift
-    if [ -f "$scripts_dir/pyproject.toml" ]; then
+    if [ -f "$scripts_dir/pyproject.toml" ] && have uv; then
         (cd "$scripts_dir" && PYTHONPATH=. uv run --locked python3 -m unittest "$@")
+    elif [ -f "$scripts_dir/pyproject.toml" ] && [ -x "$scripts_dir/.venv/bin/python" ]; then
+        (cd "$scripts_dir" && PYTHONPATH=. "$scripts_dir/.venv/bin/python" -m unittest "$@")
     else
         (cd "$scripts_dir" && PYTHONPATH=. python3 -m unittest "$@")
     fi
@@ -414,6 +416,39 @@ elif [ "$LINT_ONLY" -eq 1 ]; then
     printf '\nSKIP unittest (--lint-only)\n'
 else
     run "unittest" run_python_tests
+fi
+
+validate_skills() {
+    local targets=()
+    local d skill_dir
+
+    if [ "$CHANGED" -eq 1 ]; then
+        for d in .github/skills/*; do
+            [ -f "$d/SKILL.md" ] || continue
+            skill_dir="${d#./}"
+            while IFS= read -r f; do
+                [ -n "$f" ] || continue
+                if [[ "$f" == "$skill_dir/"* ]]; then
+                    targets+=("$d")
+                    break
+                fi
+            done <<< "$CHANGED_FILES"
+        done
+        if [ "${#targets[@]}" -eq 0 ]; then
+            return 0
+        fi
+    else
+        for d in .github/skills/*; do
+            [ -f "$d/SKILL.md" ] || continue
+            targets+=("$d")
+        done
+    fi
+
+    python3 .github/skills/ai-authoring/scripts/validate.py "${targets[@]}"
+}
+
+if [ "$FAST" -eq 0 ] && [ "$LINT_ONLY" -eq 0 ] && [ -f .github/skills/ai-authoring/scripts/validate.py ]; then
+    run "skill-packages" validate_skills
 fi
 
 # ---------------------------------------------------------------------------

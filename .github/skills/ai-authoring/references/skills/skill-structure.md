@@ -25,14 +25,18 @@ Comprehensive specifications for directory layouts, frontmatter keys, naming con
 
 ```
 <skill-name>/
-├── SKILL.md                  # Required: YAML frontmatter + core instructions (<500 lines)
-├── references/              # Optional: Deep-dive domain docs loaded on demand
+├── SKILL.md                  # Required: YAML frontmatter + 1-hop routing hub (<500 lines)
+├── references/               # Optional: Declarative domain docs loaded on demand
 │   ├── environments.md
 │   └── architecture.md
+├── workflows/                # Optional: Portable single-agent checklists & execution steps
+│   └── code-review.md
 ├── scripts/                  # Optional: Executable black-box helpers (see references/skills/script-standards.md)
 │   └── validate.py
-└── templates/                # Optional: Fixed output structures & schemas
-    └── output-spec.md
+├── templates/                # Optional: Fixed output structures & schemas
+│   └── output-spec.md
+└── evals/                    # Required: Trigger & task evaluation cases + assertions
+    └── evals.json
 ```
 
 ---

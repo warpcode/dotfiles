@@ -1,3 +1,4 @@
+import json
 import unittest
 import os
 import sys
@@ -295,6 +296,25 @@ class TestScriptability(unittest.TestCase):
 class TestKnowledgeCentreRoutingHub(unittest.TestCase):
     """Routing-hub Knowledge Centre skills pass validation cleanly."""
 
+    def _write_minimal_evals(self, skill_dir, name):
+        (skill_dir / "evals").mkdir(exist_ok=True)
+        triggers = [{"query": f"use {name} {i}", "should_trigger": True} for i in range(5)]
+        triggers += [{"query": f"unrelated {i}", "should_trigger": False} for i in range(5)]
+        evals = [
+            {
+                "id": i,
+                "name": f"case-{i}",
+                "prompt": f"Run {name} {i}",
+                "expected_output": "Output",
+                "assertions": ["Meets spec"],
+            }
+            for i in range(3)
+        ]
+        (skill_dir / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": name, "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+
     def test_pure_knowledge_centre_hub_passes_without_warnings(self):
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp) / "domain-knowledge"
@@ -319,6 +339,7 @@ class TestKnowledgeCentreRoutingHub(unittest.TestCase):
                 "| Report schema | `templates/report.md` |\n"
                 "| Artifact placement | `../other-skill/references/artifact-decision-matrix.md` |\n"
             )
+            self._write_minimal_evals(skill, "domain-knowledge")
             results = validate.validate_skill(skill)
             statuses = {c: s for c, s, _ in results}
             self.assertFalse(any(s in ("FAIL", "WARN") for _, s, _ in results), results)
@@ -410,11 +431,87 @@ class TestKnowledgeCentreRoutingHub(unittest.TestCase):
                 "| API gotchas | `@references/api-gotchas.md` |\n"
                 "| Snapshot gather | `@scripts/gather.py` |\n"
             )
+            self._write_minimal_evals(skill, "tool-hub")
             results = validate.validate_skill(skill)
             statuses = {c: s for c, s, _ in results}
             self.assertFalse(any(s in ("FAIL", "WARN") for _, s, _ in results), results)
             self.assertEqual(statuses["orphan-scripts"], "PASS")
             self.assertEqual(statuses["scripts-compile"], "PASS")
+
+
+class TestWorkflowsAndEvals(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.skill = Path(self.temp_dir.name) / "wf-eval-skill"
+        (self.skill / "workflows").mkdir(parents=True)
+        (self.skill / "references").mkdir(parents=True)
+        (self.skill / "references" / "rules.md").write_text("# Rules\n", encoding="utf-8")
+        (self.skill / "workflows" / "review.md").write_text(
+            "# Review\nRead `@references/rules.md`.\n", encoding="utf-8"
+        )
+        (self.skill / "SKILL.md").write_text(
+            "---\n"
+            "name: wf-eval-skill\n"
+            "description: >\n"
+            "  Workflow skill. Use when running workflow eval tests.\n"
+            "---\n"
+            "# WF Skill\n"
+            "Follow `@workflows/review.md` and `@references/rules.md`.\n",
+            encoding="utf-8",
+        )
+
+    def test_workflows_without_evals_fails(self):
+        results = dict((c, s) for c, s, _ in validate.validate_skill(self.skill))
+        self.assertEqual(results["evals-valid"], "FAIL")
+
+    def test_workflow_missing_from_triggers_fails(self):
+        (self.skill / "evals").mkdir()
+        triggers = [{"query": f"q{i}", "should_trigger": True} for i in range(5)]
+        triggers += [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+        evals = [
+            {
+                "id": i,
+                "name": f"c{i}",
+                "workflow": "workflows/review.md",
+                "prompt": "do",
+                "expected_output": "done",
+                "assertions": ["ok"],
+            }
+            for i in range(3)
+        ]
+        (self.skill / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+        statuses = {c: s for c, s, _ in validate.validate_skill(self.skill, strict_evals=True)}
+        self.assertEqual(statuses["evals-valid"], "FAIL")
+
+    def test_valid_workflows_and_evals_passes_strict(self):
+        (self.skill / "evals").mkdir()
+        triggers = [
+            {"query": f"q{i}", "should_trigger": True, "expected_workflow": "workflows/review.md"}
+            for i in range(5)
+        ]
+        triggers += [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+        evals = [
+            {
+                "id": i,
+                "name": f"c{i}",
+                "workflow": "workflows/review.md",
+                "prompt": "do",
+                "expected_output": "done",
+                "assertions": ["ok"],
+            }
+            for i in range(3)
+        ]
+        (self.skill / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+        statuses = {c: s for c, s, _ in validate.validate_skill(self.skill, strict_evals=True)}
+        self.assertEqual(statuses["resources-exist"], "PASS")
+        self.assertEqual(statuses["evals-valid"], "PASS")
 
 
 if __name__ == "__main__":
