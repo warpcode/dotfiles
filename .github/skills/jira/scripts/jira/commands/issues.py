@@ -26,16 +26,35 @@ def cmd_issues(client, args):
     if "changelog" in requested_expands:
         status_map = get_status_map(client, args.project)
 
-    processed_issues = [process_issue(issue, requested_expands, args.full_issue, status_map) for issue in response.get("issues", [])]
+    processed_issues = [
+        process_issue(issue, requested_expands, args.full_issue, status_map)
+        for issue in (response.get("issues") or [])
+    ]
+    gaps = []
+    is_last = response.get("isLast")
+    if "isLast" not in response:
+        gaps.append("pagination_unknown: Jira response omitted 'isLast'")
+    status_err = getattr(client, "_status_map_error", None)
+    if status_err:
+        gaps.append(f"status_map_error: {status_err}")
+
     output = {
-        "isLast": response.get("isLast", True),
+        "isLast": is_last,
         "resultsOnPage": len(processed_issues),
         "nextPageToken": response.get("nextPageToken"),
-        "issues": processed_issues
+        "issues": processed_issues,
     }
+    if gaps:
+        output["gaps"] = gaps
     # Include any top-level expands present in source
     for expand_key in requested_expands:
         if expand_key in response:
             output[expand_key] = response[expand_key]
 
-    print(json.dumps(output))
+    rendered = json.dumps(output)
+    out_path = getattr(args, "out", None)
+    if out_path:
+        with open(out_path, "w", encoding="utf-8") as fh:
+            fh.write(rendered + "\n")
+    else:
+        print(rendered)

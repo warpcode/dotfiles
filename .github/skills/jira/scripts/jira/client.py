@@ -90,8 +90,8 @@ def get_status_map(client, project_key=None):
                         status_map[name] = cat.get("name") if isinstance(cat, dict) else None
             cache[project_key] = status_map
             return status_map.copy()
-        except:
-            pass
+        except Exception as exc:
+            err(f"Warning: project status map lookup failed for {project_key}: {exc}")
 
     # Fallback to global status list
     endpoint = f"rest/api/{JIRA_API_VERSION}/status"
@@ -105,5 +105,10 @@ def get_status_map(client, project_key=None):
                 status_map[name] = cat.get("name") if isinstance(cat, dict) else None
         cache[project_key] = status_map
         return status_map.copy()
-    except:
+    except Exception as exc:
+        err(f"Warning: global status map lookup failed: {exc}")
+        try:
+            client._status_map_error = str(exc)
+        except AttributeError:
+            pass
         return {}

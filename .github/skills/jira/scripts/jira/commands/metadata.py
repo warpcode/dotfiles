@@ -48,7 +48,11 @@ def cmd_statuses(client, args):
 
     if args.category:
         cat = args.category.lower().replace(" ", "-")
-        result = {k: v for k, v in result.items() if v["category"].lower().replace(" ", "-") == cat}
+        result = {
+            k: v
+            for k, v in result.items()
+            if (v.get("category") or "").lower().replace(" ", "-") == cat
+        }
 
     print(json.dumps(result))
 
