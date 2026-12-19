@@ -39,7 +39,7 @@ Enforce strict separation across layers per `.github/skills/ai-authoring/referen
 
 | Layer | Owns | Hard Boundaries |
 |---|---|---|
-| **Skills** (`.github/skills/<name>/`) | Domain knowledge centres, timeless gotchas (`references/`), schemas (`templates/`), deterministic black-box CLI scripts (`scripts/`) | `SKILL.md` MUST stay under 500 lines (routing hubs <120 lines), `description` <=1024 chars; MUST NOT contain subagent JSON orchestration, dated session war stories, shell loops, `jq` chains, or inline `python3 -c`. |
+| **Skills** (`.github/skills/<name>/`) | Domain knowledge centres, portable 1-hop single-agent checklists (`workflows/`), schemas (`templates/`), black-box scripts (`scripts/`), and `evals/evals.json` | `SKILL.md` MUST stay under 500 lines (routing hubs <120 lines), `description` <=1024 chars; MUST NOT contain subagent JSON orchestration, dated session war stories, shell loops, `jq` chains, or inline `python3 -c`. Every `workflows/*.md` requires eval and trigger coverage. |
 | **Agents** (`.github/agents/*.agent.md`, `.agents/agents/*.md`, etc.) | Role personas, step ordering, multi-skill orchestration, isolated contexts, least-privilege tool & model policies | Author each target platform schema independently; never mix incompatible frontmatter keys. Keep `.github/agents/*.agent.md` compliant with Antigravity strict keys when shared/symlinked. |
 | **Commands** (`.github/prompts/*.prompt.md`, `/name`) | Thin parameterized entrypoints binding user inputs to an Agent or Skill | Never duplicate domain knowledge or long SOPs; pre-execution shell injections MUST be strictly read-only. |
 | **Rules & Hooks** (`AGENTS.md`, `*.instructions.md`, `*.mdc`, `hooks.json`) | Rules guide probabilistically (always-on, path-scoped, or model-decision); Hooks enforce deterministically (`PreToolUse`, `PostToolUse`, `Stop`) | Never mix rule dialects (`applyTo`, `globs`, `paths`, `trigger`). Hooks MUST be fast, idempotent, path-independent, and explicit about fail-open vs fail-closed (`exit 2`). |
@@ -84,7 +84,7 @@ When authoring or diagnosing scheduled maintenance prompts (`Bolt`, `Sentinel`, 
 
 Before concluding any creation, audit, or refactoring task, run the applicable validators under `.github/skills/ai-authoring/scripts/` and the repository check:
 
-1. **Skill packages**: `python3 .github/skills/ai-authoring/scripts/validate.py <skill-dir>`
+1. **Skill packages**: `python3 .github/skills/ai-authoring/scripts/validate.py --strict-evals <skill-dir>` and `python3 .github/skills/ai-authoring/scripts/run_evals.py --mode schema <skill-dir>` (plus `--mode triggers` / `--mode tasks` when modifying skill routing or workflows)
 2. **Agents (cross-platform)**: `python3 .github/skills/ai-authoring/scripts/validate_agents.py <agent-path>`
 3. **Agents (Antigravity strict)**: `python3 .github/skills/ai-authoring/scripts/validate_antigravity.py <agent-path>`
 4. **Commands**: `python3 .github/skills/ai-authoring/scripts/validate_commands.py <command-path>`
