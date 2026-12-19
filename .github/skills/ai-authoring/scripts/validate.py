@@ -301,7 +301,7 @@ def strip_fenced_blocks(lines):
     return out
 
 
-def validate_skill(skill_dir, audit_script_usage=False, sessions=200, strict_evals=False):
+def validate_skill(skill_dir, audit_script_usage=False, sessions=200, strict_evals=False, skip_tests=False):
     """Return a list of (check, status, detail); status is PASS/FAIL/WARN."""
     results = []
 
@@ -428,7 +428,7 @@ def validate_skill(skill_dir, audit_script_usage=False, sessions=200, strict_eva
                         broken.append(f"{p.relative_to(skill_dir)} (shellcheck): {msg}")
 
     tests_dir = skill_dir / "scripts" / "tests"
-    if tests_dir.is_dir():
+    if not skip_tests and tests_dir.is_dir():
         scripts_dir = skill_dir / "scripts"
         env = os.environ.copy()
         env["PYTHONPATH"] = "."
@@ -485,10 +485,11 @@ def _check_evals(skill_dir, skill_name, strict_evals=False):
     legacy_path = skill_dir / "evals.json"
     wf_dir = skill_dir / "workflows"
     wf_files = sorted(
-        f"workflows/{p.name}"
-        for p in wf_dir.glob("*.md")
+        p.relative_to(skill_dir).as_posix()
+        for p in wf_dir.rglob("*.md")
         if p.is_file()
     ) if wf_dir.is_dir() else []
+    wf_set = set(wf_files)
 
     if not evals_path.is_file():
         if legacy_path.is_file():
@@ -538,8 +539,8 @@ def _check_evals(skill_dir, skill_name, strict_evals=False):
             fails.append(f"evals[{idx}].assertions must be a list of non-empty strings")
         wf_ref = item.get("workflow")
         if wf_ref is not None:
-            if not isinstance(wf_ref, str) or not (skill_dir / wf_ref).is_file():
-                fails.append(f"evals[{idx}].workflow {wf_ref!r} not found")
+            if not isinstance(wf_ref, str) or wf_ref not in wf_set:
+                fails.append(f"evals[{idx}].workflow {wf_ref!r} must be a canonical path under workflows/")
             else:
                 eval_wfs.add(wf_ref)
 
@@ -569,8 +570,8 @@ def _check_evals(skill_dir, skill_name, strict_evals=False):
                 neg += 1
             ewf = t.get("expected_workflow")
             if ewf is not None:
-                if not isinstance(ewf, str) or not (skill_dir / ewf).is_file():
-                    fails.append(f"triggers[{idx}].expected_workflow {ewf!r} not found")
+                if not isinstance(ewf, str) or ewf not in wf_set:
+                    fails.append(f"triggers[{idx}].expected_workflow {ewf!r} must be a canonical path under workflows/")
                 elif st is True:
                     trig_wfs.add(ewf)
         if pos < 5 or neg < 5:
@@ -973,6 +974,11 @@ def main(argv=None):
         help="fail if evals/evals.json is missing, legacy, or lacks triggers/assertions",
     )
     ap.add_argument(
+        "--skip-tests",
+        action="store_true",
+        help="skip executing scripts/tests/ (useful when tests already ran separately)",
+    )
+    ap.add_argument(
         "--json",
         action="store_true",
         help="output results as structured JSON",
@@ -992,6 +998,7 @@ def main(argv=None):
             audit_script_usage=args.audit_script_usage,
             sessions=args.sessions,
             strict_evals=args.strict_evals,
+            skip_tests=args.skip_tests,
         )
         ok = not any(s == "FAIL" for _, s, _ in results)
         failed |= not ok

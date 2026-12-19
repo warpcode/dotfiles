@@ -16,6 +16,13 @@ Modes:
             grading.json + timing.json files under --grade-dir into a
             benchmark summary.
 
+            Expected --grade-dir layout:
+              <workspace>/iteration-N/<eval_dir>/<variant>/
+                grading.json  {"run_id": "...", "expectations": [{"text": "...", "passed": true, "evidence": "..."}]}
+                timing.json   {"total_tokens": <int>, "duration_ms": <int>}  # or "total_duration_seconds": <float>
+            where <eval_dir> matches manifests.json (e.g. eval-1-case-name) and
+            <variant> is one of with_skill, without_skill, or old_skill.
+
 Usage:
   python3 <skill-dir>/scripts/run_evals.py --mode schema <skill-dir> [...]
   python3 <skill-dir>/scripts/run_evals.py --mode triggers <skill-dir> [--runner dry-run|agy|claude] [--out <file>]
@@ -92,6 +99,8 @@ def validate_eval_schema(skill_dir: Path) -> dict:
             data = json.loads(evals_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             data = {}
+        if not isinstance(data, dict):
+            data = {}
         evals = data.get("evals") or []
         if isinstance(evals, list):
             eval_count = len(evals)
@@ -104,8 +113,12 @@ def validate_eval_schema(skill_dir: Path) -> dict:
                         errors.append(f"evals[{idx}].files must be a list")
                     else:
                         for f in files:
-                            if not isinstance(f, str) or not (skill_dir / f).exists():
-                                errors.append(f"evals[{idx}].files missing path: {f!r}")
+                            if not isinstance(f, str) or not f.strip() or f.strip() in (".", "./") or Path(f).is_absolute():
+                                errors.append(f"evals[{idx}].files invalid or missing path: {f!r}")
+                                continue
+                            resolved = (skill_dir / f).resolve()
+                            if not resolved.is_relative_to(skill_dir) or resolved == skill_dir or not resolved.exists():
+                                errors.append(f"evals[{idx}].files invalid or missing path: {f!r}")
         triggers = data.get("triggers") or []
         if isinstance(triggers, list):
             for idx, trig in enumerate(triggers):
@@ -318,6 +331,9 @@ def aggregate_grade_dir(grade_dir: Path, skill_name: str, iteration: int = 1) ->
             except (OSError, json.JSONDecodeError) as exc:
                 gaps.append(f"invalid {grading_file.relative_to(grade_dir)}: {exc}")
                 continue
+            if not isinstance(grading, dict):
+                gaps.append(f"invalid {grading_file.relative_to(grade_dir)}: root must be a JSON object")
+                continue
             exps = grading.get("expectations")
             if not isinstance(exps, list):
                 gaps.append(f"invalid expectations in {grading_file.relative_to(grade_dir)}")
@@ -334,12 +350,15 @@ def aggregate_grade_dir(grade_dir: Path, skill_name: str, iteration: int = 1) ->
             if timing_file.is_file():
                 try:
                     timing = json.loads(timing_file.read_text(encoding="utf-8"))
-                    if isinstance(timing.get("total_tokens"), (int, float)):
-                        entry["tokens"].append(float(timing["total_tokens"]))
-                    if isinstance(timing.get("total_duration_seconds"), (int, float)):
-                        entry["seconds"].append(float(timing["total_duration_seconds"]))
-                    elif isinstance(timing.get("duration_ms"), (int, float)):
-                        entry["seconds"].append(float(timing["duration_ms"]) / 1000.0)
+                    if not isinstance(timing, dict):
+                        gaps.append(f"invalid {timing_file.relative_to(grade_dir)}: root must be a JSON object")
+                    else:
+                        if isinstance(timing.get("total_tokens"), (int, float)):
+                            entry["tokens"].append(float(timing["total_tokens"]))
+                        if isinstance(timing.get("total_duration_seconds"), (int, float)):
+                            entry["seconds"].append(float(timing["total_duration_seconds"]))
+                        elif isinstance(timing.get("duration_ms"), (int, float)):
+                            entry["seconds"].append(float(timing["duration_ms"]) / 1000.0)
                 except (OSError, json.JSONDecodeError) as exc:
                     gaps.append(f"invalid {timing_file.relative_to(grade_dir)}: {exc}")
 
@@ -563,6 +582,8 @@ def main(argv=None) -> int:
                 print(f"{name} ({args.mode}) : {status}")
                 for err in item.get("errors", []):
                     print(f"  error: {err}")
+                for gap in item.get("gaps", []):
+                    print(f"  gap: {gap}")
                 if "metrics" in item:
                     m = item["metrics"]
                     print(f"  recall={m['recall']} fpr={m['false_positive_rate']} (tp={m['tp']} fn={m['fn']} fp={m['fp']} tn={m['tn']})")

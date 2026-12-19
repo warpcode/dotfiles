@@ -390,6 +390,10 @@ run_root_python_tests() {
         fi
 
         module="$(basename "$test_file" .py)"
+        if [ "$module" = "test_validate_sh" ] && [ "${VALIDATE_SH_ACTIVE:-0}" = "1" ]; then
+            printf -- '--- tests/%s SKIPPED (re-entrant validate.sh invocation)\n' "$module"
+            continue
+        fi
         case " $skip_root_suites " in
             *" $module "*)
                 printf -- '--- tests/%s SKIPPED (pre-existing failures on master)\n' "$module"
@@ -397,7 +401,7 @@ run_root_python_tests() {
                 ;;
         esac
         printf -- '--- tests/%s\n' "$module"
-        PYTHONPATH=. python3 -m unittest "tests.$module" || failed=1
+        PYTHONPATH=. VALIDATE_SH_ACTIVE=1 python3 -m unittest "tests.$module" || failed=1
     done
 
     return $failed
@@ -444,7 +448,7 @@ validate_skills() {
         done
     fi
 
-    python3 .github/skills/ai-authoring/scripts/validate.py "${targets[@]}"
+    python3 .github/skills/ai-authoring/scripts/validate.py --skip-tests "${targets[@]}"
 }
 
 if [ "$FAST" -eq 0 ] && [ "$LINT_ONLY" -eq 0 ] && [ -f .github/skills/ai-authoring/scripts/validate.py ]; then
