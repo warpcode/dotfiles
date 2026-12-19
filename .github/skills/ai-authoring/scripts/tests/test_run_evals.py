@@ -167,6 +167,82 @@ class TestRunEvals(unittest.TestCase):
             run_evals.parse_selected_skills("Load alpha-skill for this.", {"alpha-skill"}),
             ["alpha-skill"],
         )
+        self.assertEqual(
+            run_evals.parse_selected_skills(
+                "alpha-skill, and other-skill plus my-alpha-skill-tool",
+                {"alpha-skill", "other-skill"},
+            ),
+            ["alpha-skill", "other-skill"],
+        )
+        self.assertEqual(
+            run_evals.parse_selected_skills(
+                "alpha-skill, use my-other-skill-tool",
+                {"alpha-skill", "other-skill"},
+            ),
+            ["alpha-skill"],
+        )
+
+    def test_trigger_eval_fails_fast_when_skill_md_missing_or_absent_from_root(self):
+        other_root = self.root / "elsewhere"
+        other_root.mkdir()
+        res_absent = run_evals.run_trigger_eval(self.alpha, other_root, runner="dry-run")
+        self.assertFalse(res_absent["ok"])
+        self.assertTrue(any("not found in catalog" in e for e in res_absent["errors"]), res_absent)
+
+        (self.alpha / "SKILL.md").unlink()
+        res_no_md = run_evals.validate_eval_schema(self.alpha)
+        self.assertFalse(res_no_md["ok"])
+        self.assertTrue(any("SKILL.md not found" in e for e in res_no_md["errors"]), res_no_md)
+
+    def test_aggregate_grade_dir_handles_empty_dirs_malformed_exps_and_bool_timing(self):
+        empty_gdir = self.root / "empty-grade"
+        empty_gdir.mkdir()
+        empty_res = run_evals.aggregate_grade_dir(empty_gdir, "alpha-skill")
+        self.assertFalse(empty_res["ok"])
+        self.assertIsNone(empty_res["delta_pass_rate"])
+        self.assertTrue(empty_res["gaps"])
+        self.assertNotIn("errors", empty_res)
+
+        orig_cwd = os.getcwd()
+        try:
+            os.chdir(empty_gdir)
+            import io
+            buf = io.StringIO()
+            with mock.patch("sys.stdout", buf):
+                rc = run_evals.main(["--mode", "tasks", "--grade-dir", ".", "--json"])
+            self.assertEqual(rc, 1)
+            cli_payload = json.loads(buf.getvalue())
+            self.assertEqual(cli_payload["skill_name"], "empty-grade")
+        finally:
+            os.chdir(orig_cwd)
+
+        no_var_dir = self.root / "no-variant-dir"
+        (no_var_dir / "eval-0").mkdir(parents=True)
+        no_var_res = run_evals.aggregate_grade_dir(no_var_dir, "alpha-skill")
+        self.assertFalse(no_var_res["ok"])
+        self.assertTrue(any("no variant directories" in g for g in no_var_res["gaps"]), no_var_res)
+
+        bad_exp_dir = self.root / "bad-exp-dir"
+        v1 = bad_exp_dir / "eval-0" / "with_skill"
+        v1.mkdir(parents=True)
+        (v1 / "grading.json").write_text(json.dumps({"expectations": []}), encoding="utf-8")
+        res_empty_exp = run_evals.aggregate_grade_dir(bad_exp_dir, "alpha-skill")
+        self.assertFalse(res_empty_exp["ok"])
+        self.assertTrue(any("empty expectations" in g for g in res_empty_exp["gaps"]), res_empty_exp)
+
+        (v1 / "grading.json").write_text(
+            json.dumps({"expectations": [{"passed": "yes"}, {"passed": True}]}),
+            encoding="utf-8",
+        )
+        (v1 / "timing.json").write_text(
+            json.dumps({"total_tokens": True, "duration_ms": False}),
+            encoding="utf-8",
+        )
+        res_bad_item = run_evals.aggregate_grade_dir(bad_exp_dir, "alpha-skill")
+        self.assertFalse(res_bad_item["ok"])
+        self.assertTrue(any("expectation[0]" in g for g in res_bad_item["gaps"]), res_bad_item)
+        self.assertTrue(any("total_tokens" in g for g in res_bad_item["gaps"]), res_bad_item)
+        self.assertTrue(any("duration_ms" in g for g in res_bad_item["gaps"]), res_bad_item)
 
     def test_tasks_manifest_and_aggregation(self):
         manifests = run_evals.build_task_manifests(self.alpha)
