@@ -63,13 +63,23 @@ class TestDomainSkills(unittest.TestCase):
         self.assertTrue(attr_ref.is_file(), f"Missing {attr_ref}")
 
         attr_text = attr_ref.read_text(encoding="utf-8")
-        for field in ("SSH_Host", "LLM_Provider", "ENV_VAR", "Algorithm"):
+        for field in ("SSH_Host", "llm_provider", "env:<VAR_NAME>", "Algorithm"):
             self.assertIn(field, attr_text)
 
-        self.assertIn("custom-attributes-automation.md", skill_md)
+        taxonomy_ref = skill_dir / "references" / "taxonomy-and-rules.md"
+        self.assertTrue(taxonomy_ref.is_file(), f"Missing {taxonomy_ref}")
+        taxonomy_text = taxonomy_ref.read_text(encoding="utf-8")
+        self.assertIn("## 1. Tag Namespaces", taxonomy_text)
+        self.assertIn("## 2. Compatibility Matrix", taxonomy_text)
+
+        for ref in (
+            "custom-attributes-automation.md",
+            "taxonomy-and-rules.md",
+            "templates-catalog.md",
+            "cloakenv-blueprints.md",
+        ):
+            self.assertIn(ref, skill_md)
         self.assertNotIn("## Custom Attribute Schemas", skill_md)
-        self.assertIn("## Tag Namespaces", skill_md)
-        self.assertIn("## Compatibility Matrix", skill_md)
 
     def test_html_to_markdown_extracted_obsidian_clippings(self) -> None:
         skill_dir = SKILLS_DIR / "html-to-markdown"

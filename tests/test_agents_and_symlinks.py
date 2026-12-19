@@ -90,7 +90,7 @@ class TestAgentAndPromptAlignment(unittest.TestCase):
         self.assertIn("Epic-Tree", text)
 
     def test_agent_and_command_validators_pass(self) -> None:
-        scripts_dir = SKILLS_DIR / "ai-authoring" / "scripts"
+        scripts_dir = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts"
         for validator, target in (
             ("validate_agents.py", AGENTS_DIR),
             ("validate_antigravity.py", AGENTS_DIR),

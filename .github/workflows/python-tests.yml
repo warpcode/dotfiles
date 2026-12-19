@@ -65,7 +65,7 @@ jobs:
           #   `opencode` CLI, which is not present on the runner.
           skip_root_suites="test_ai_guard test_software_hooks"
 
-          for scripts_dir in .github/skills/*/scripts; do
+          for scripts_dir in .github/skills/*/scripts dot_gemini/config/plugins/*/skills/*/scripts; do
             [ -d "$scripts_dir" ] || continue
             skill="$(basename "$(dirname "$scripts_dir")")"
 

@@ -7,7 +7,7 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AGENT_PATH = REPO_ROOT / ".github" / "agents" / "code-reviewer.agent.md"
 PROMPT_PATH = REPO_ROOT / ".github" / "prompts" / "code-review.prompt.md"
-AI_SCRIPTS_DIR = REPO_ROOT / ".github" / "skills" / "ai-authoring" / "scripts"
+AI_SCRIPTS_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts"
 
 if str(AI_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(AI_SCRIPTS_DIR))

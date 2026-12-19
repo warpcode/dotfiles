@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-run_evals.py
+evals.py
 
 Deterministic skill evaluation harness supporting schema verification,
 metadata-only trigger routing evaluation, and paired task benchmark aggregation.
@@ -24,10 +24,10 @@ Modes:
             <variant> is one of with_skill, without_skill, or old_skill.
 
 Usage:
-  python3 <skill-dir>/scripts/run_evals.py --mode schema <skill-dir> [...]
-  python3 <skill-dir>/scripts/run_evals.py --mode triggers <skill-dir> [--runner dry-run|agy|claude] [--out <file>]
-  python3 <skill-dir>/scripts/run_evals.py --mode tasks <skill-dir> [--grade-dir <dir>] [--out <path>]
-  python3 <skill-dir>/scripts/run_evals.py --self-test
+  python3 <skill-dir>/scripts/evals.py --mode schema <skill-dir> [...]
+  python3 <skill-dir>/scripts/evals.py --mode triggers <skill-dir> [--runner dry-run|agy|claude] [--out <file>]
+  python3 <skill-dir>/scripts/evals.py --mode tasks <skill-dir> [--grade-dir <dir>] [--out <path>]
+  python3 <skill-dir>/scripts/evals.py --self-test
 """
 
 import argparse
@@ -85,6 +85,8 @@ def validate_eval_schema(skill_dir: Path) -> dict:
             skill_name = str(meta.get("name") or skill_dir.name)
         except ValueError as exc:
             errors.append(f"SKILL.md frontmatter error: {exc}")
+    else:
+        errors.append("SKILL.md not found")
 
     check, status, detail = validate._check_evals(skill_dir, skill_name, strict_evals=True)
     if status != "PASS":
@@ -164,12 +166,13 @@ def parse_selected_skills(raw_reply: str, valid_names: set[str]) -> list[str]:
     found = []
     for tok in tokens:
         cleaned = re.sub(r"^[-\s*`'\"]+|[`\s.'\"]+$", "", tok)
-        if cleaned in valid_names and cleaned not in found:
-            found.append(cleaned)
-    if not found:
-        for name in sorted(valid_names):
-            if re.search(rf"(?:^|[^a-z0-9-]){re.escape(name)}(?:$|[^a-z0-9-])", text):
-                found.append(name)
+        if cleaned in valid_names:
+            if cleaned not in found:
+                found.append(cleaned)
+        else:
+            for name in sorted(valid_names):
+                if re.search(rf"(?:^|[^a-z0-9-]){re.escape(name)}(?:$|[^a-z0-9-])", tok) and name not in found:
+                    found.append(name)
     return found
 
 
@@ -244,6 +247,14 @@ def run_trigger_eval(
     cases = data["triggers"]
     catalog = load_skill_catalog(skills_root)
     valid_names = {c["name"] for c in catalog}
+    if target_skill not in valid_names:
+        return {
+            "skill": target_skill,
+            "mode": "triggers",
+            "runner": runner,
+            "ok": False,
+            "errors": [f"target skill {target_skill!r} not found in catalog under {skills_root}"],
+        }
 
     prompts = [
         {
@@ -315,8 +326,9 @@ def aggregate_grade_dir(grade_dir: Path, skill_name: str, iteration: int = 1) ->
             "skill_name": skill_name,
             "iteration": iteration,
             "ok": False,
-            "errors": [f"no eval-* directories found under {grade_dir}"],
             "configurations": [],
+            "delta_pass_rate": None,
+            "gaps": [f"no eval-* directories found under {grade_dir}"],
         }
 
     for eval_dir in eval_dirs:
@@ -335,16 +347,18 @@ def aggregate_grade_dir(grade_dir: Path, skill_name: str, iteration: int = 1) ->
                 gaps.append(f"invalid {grading_file.relative_to(grade_dir)}: root must be a JSON object")
                 continue
             exps = grading.get("expectations")
-            if not isinstance(exps, list):
-                gaps.append(f"invalid expectations in {grading_file.relative_to(grade_dir)}")
+            if not isinstance(exps, list) or len(exps) == 0:
+                gaps.append(f"invalid or empty expectations in {grading_file.relative_to(grade_dir)}")
                 continue
 
             entry = configs.setdefault(variant, {"passed": 0, "total": 0, "tokens": [], "seconds": []})
-            for exp in exps:
-                if isinstance(exp, dict) and isinstance(exp.get("passed"), bool):
-                    entry["total"] += 1
-                    if exp["passed"]:
-                        entry["passed"] += 1
+            for exp_idx, exp in enumerate(exps):
+                if not isinstance(exp, dict) or not isinstance(exp.get("passed"), bool):
+                    gaps.append(f"invalid expectation[{exp_idx}] in {grading_file.relative_to(grade_dir)}")
+                    continue
+                entry["total"] += 1
+                if exp["passed"]:
+                    entry["passed"] += 1
 
             timing_file = variant_dir / "timing.json"
             if timing_file.is_file():
@@ -353,14 +367,29 @@ def aggregate_grade_dir(grade_dir: Path, skill_name: str, iteration: int = 1) ->
                     if not isinstance(timing, dict):
                         gaps.append(f"invalid {timing_file.relative_to(grade_dir)}: root must be a JSON object")
                     else:
-                        if isinstance(timing.get("total_tokens"), (int, float)):
-                            entry["tokens"].append(float(timing["total_tokens"]))
-                        if isinstance(timing.get("total_duration_seconds"), (int, float)):
-                            entry["seconds"].append(float(timing["total_duration_seconds"]))
-                        elif isinstance(timing.get("duration_ms"), (int, float)):
-                            entry["seconds"].append(float(timing["duration_ms"]) / 1000.0)
+                        tok_val = timing.get("total_tokens")
+                        if tok_val is not None:
+                            if isinstance(tok_val, (int, float)) and not isinstance(tok_val, bool):
+                                entry["tokens"].append(float(tok_val))
+                            else:
+                                gaps.append(f"invalid timing field 'total_tokens' in {timing_file.relative_to(grade_dir)}")
+                        dur_sec = timing.get("total_duration_seconds")
+                        dur_ms = timing.get("duration_ms")
+                        if dur_sec is not None:
+                            if isinstance(dur_sec, (int, float)) and not isinstance(dur_sec, bool):
+                                entry["seconds"].append(float(dur_sec))
+                            else:
+                                gaps.append(f"invalid timing field 'total_duration_seconds' in {timing_file.relative_to(grade_dir)}")
+                        elif dur_ms is not None:
+                            if isinstance(dur_ms, (int, float)) and not isinstance(dur_ms, bool):
+                                entry["seconds"].append(float(dur_ms) / 1000.0)
+                            else:
+                                gaps.append(f"invalid timing field 'duration_ms' in {timing_file.relative_to(grade_dir)}")
                 except (OSError, json.JSONDecodeError) as exc:
                     gaps.append(f"invalid {timing_file.relative_to(grade_dir)}: {exc}")
+
+    if not configs and not gaps:
+        gaps.append(f"no variant directories found under {grade_dir}")
 
     summarized = []
     for name, stats in configs.items():
@@ -541,7 +570,7 @@ def main(argv=None) -> int:
         return _self_test()
 
     if args.mode == "tasks" and args.grade_dir is not None:
-        skill_name = Path(args.skills[0]).resolve().name if args.skills else args.grade_dir.name
+        skill_name = Path(args.skills[0]).resolve().name if args.skills else args.grade_dir.resolve().name
         payload = aggregate_grade_dir(args.grade_dir, skill_name)
         ok = payload["ok"]
     else:

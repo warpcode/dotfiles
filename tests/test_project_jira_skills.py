@@ -94,7 +94,7 @@ class TestProjectJiraSkills(unittest.TestCase):
 
         import sys
 
-        scripts_dir = str(SKILLS_DIR / "ai-authoring" / "scripts")
+        scripts_dir = str(REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts")
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
         import validate_agents

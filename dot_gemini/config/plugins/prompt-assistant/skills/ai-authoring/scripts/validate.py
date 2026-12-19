@@ -521,12 +521,18 @@ def _check_evals(skill_dir, skill_name, strict_evals=False):
         (fails if strict_evals else warns).append(msg)
 
     eval_wfs = set()
+    seen_ids = set()
     for idx, item in enumerate(evals):
         if not isinstance(item, dict):
             fails.append(f"evals[{idx}] must be an object")
             continue
-        if item.get("id") is None or item.get("id") == "":
-            fails.append(f"evals[{idx}] missing id")
+        raw_id = item.get("id")
+        if not ((isinstance(raw_id, int) and not isinstance(raw_id, bool)) or (isinstance(raw_id, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]+", raw_id)))):
+            fails.append(f"evals[{idx}].id {raw_id!r} must be an integer or [A-Za-z0-9_-]+ string")
+        elif str(raw_id) in seen_ids:
+            fails.append(f"evals[{idx}].id {raw_id!r} is duplicated")
+        else:
+            seen_ids.add(str(raw_id))
         for req in ("name", "prompt", "expected_output"):
             val = item.get(req)
             if not isinstance(val, str) or not val.strip():

@@ -42,7 +42,7 @@
     {
       "query": "Write an ADR with fitness functions for choosing Postgres over SQLite",
       "should_trigger": false,
-      "expected_skill": "project-management"
+      "expected_skill": "project-adr"
     },
     {
       "query": "Rebase my stacked PR branch onto the updated parent branch",
@@ -56,11 +56,11 @@
       "name": "validate-skill-and-run-evals-schema",
       "workflow": "workflows/run-skill-evals.md",
       "prompt": "Validate the ai-authoring skill package strictly and verify its eval schema and workflow coverage.",
-      "expected_output": "Runs validate.py --strict-evals and run_evals.py --mode schema against .github/skills/ai-authoring and reports zero FAILs.",
+      "expected_output": "Runs validate.py --strict-evals and evals.py --mode schema against .github/skills/ai-authoring and reports zero FAILs.",
       "files": [],
       "assertions": [
         "Runs python3 <skill-dir>/scripts/validate.py --strict-evals on the target skill",
-        "Runs python3 <skill-dir>/scripts/run_evals.py --mode schema on the target skill",
+        "Runs python3 <skill-dir>/scripts/evals.py --mode schema on the target skill",
         "Reports pass/fail status for evals-valid and workflow coverage"
       ]
     },
