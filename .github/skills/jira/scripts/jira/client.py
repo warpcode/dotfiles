@@ -3,9 +3,13 @@ import json
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
-from .utils import err, die
+from .utils import err
 
 JIRA_API_VERSION = "3"
+
+
+class JiraAPIError(RuntimeError):
+    """Raised when a Jira REST request fails validation, network, or HTTP checks."""
 
 class JiraClient:
     def __init__(self, url, user, token, verbose=False):
@@ -18,7 +22,7 @@ class JiraClient:
 
     def call(self, method, endpoint, payload=None, query_params=None):
         if urlsplit(endpoint).scheme or urlsplit(endpoint).netloc:
-            die("Error: API endpoint must be relative to the configured Jira URL.")
+            raise JiraAPIError("Error: API endpoint must be relative to the configured Jira URL.")
         url = f"{self.url}/{endpoint.lstrip('/')}"
 
         if query_params:
@@ -56,9 +60,11 @@ class JiraClient:
                 404: "Not Found (404).",
                 400: "Bad Request (400)."
             }
-            die(error_map.get(status_code, f"Request failed with HTTP {status_code}."))
+            raise JiraAPIError(error_map.get(status_code, f"Request failed with HTTP {status_code}."))
+        except JiraAPIError:
+            raise
         except Exception as e:
-            die(f"Request failed: {str(e)}")
+            raise JiraAPIError(f"Request failed: {str(e)}") from e
 
 def get_status_map(client, project_key=None):
     """Fetch all statuses and their categories to build a mapping."""

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from jira.client import JiraClient, get_status_map
+from jira.client import JiraAPIError, JiraClient, get_status_map
 
 class DummyClient:
     def __init__(self, responses=None, raise_on=None):
@@ -121,7 +121,7 @@ class TestJiraClient(unittest.TestCase):
         client = JiraClient("https://jira.example", "user", "token")
 
         with patch("jira.client.urlopen") as urlopen:
-            with self.assertRaises(SystemExit):
+            with self.assertRaises(JiraAPIError):
                 client.call("GET", "https://attacker.example/collect")
 
         urlopen.assert_not_called()

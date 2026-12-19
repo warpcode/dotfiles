@@ -4,8 +4,8 @@ report_rollup.py
 
 Deterministic Jira reporting aggregator for aging, blockers, workload-by-assignee,
 epic completion %, and repeat status visits. Reads an exported JQL JSON file
-(--input) or runs a paginated JQL query (--jql), writes full raw issues to
---out if requested, and emits a compact summary JSON with explicit gaps[].
+(--input) or runs a paginated JQL query (--jql), writes processed issues and
+`status_map` to --out if requested, and emits a compact summary JSON with explicit gaps[].
 
 Usage:
   python3 <skill-dir>/scripts/report_rollup.py --input issues.json [--estimate-field customfield_10016]
@@ -23,7 +23,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from jira.auth import resolve_secret
-from jira.client import JIRA_API_VERSION, JiraClient, get_status_map
+from jira.client import JIRA_API_VERSION, JiraAPIError, JiraClient, get_status_map
 from jira.formatters import process_issue
 from jira.utils import die, format_duration
 
@@ -59,6 +59,8 @@ def rollup_issues(
     aging_rows = []
     blockers = []
     repeat_visits = []
+    lead_time_items = []
+    lead_times = []
     missing_changelog_count = 0
 
     for issue in issues:
@@ -106,6 +108,16 @@ def rollup_issues(
                     "repeat_visit_count": rework,
                     "status_visit_counts": metrics.get("status_visit_counts") or {},
                 })
+            lt_sec = metrics.get("lead_time_seconds")
+            if isinstance(lt_sec, (int, float)) and not isinstance(lt_sec, bool):
+                lead_times.append(int(lt_sec))
+                lead_time_items.append({
+                    "key": key,
+                    "lead_time_seconds": int(lt_sec),
+                    "lead_time_formatted": metrics.get("lead_time_formatted") or format_duration(int(lt_sec)),
+                    "cycle_time_seconds": metrics.get("cycle_time_seconds"),
+                    "cycle_time_formatted": metrics.get("cycle_time_formatted"),
+                })
         else:
             missing_changelog_count += 1
 
@@ -146,6 +158,14 @@ def rollup_issues(
     total = len(issues)
     done_count = category_counts["Done"]
     completion_pct = round((done_count / total) * 100, 1) if total else 0.0
+    sorted_leads = sorted(lead_times)
+    if sorted_leads:
+        mid = len(sorted_leads) // 2
+        median_lead = sorted_leads[mid] if len(sorted_leads) % 2 else round((sorted_leads[mid - 1] + sorted_leads[mid]) / 2)
+        mean_lead = round(sum(sorted_leads) / len(sorted_leads))
+    else:
+        median_lead = None
+        mean_lead = None
 
     return {
         "total_issues": total,
@@ -153,6 +173,14 @@ def rollup_issues(
         "time_basis": "Monday-Friday 09:00-17:30 UTC (8.5h/day) from changelog metrics",
         "status_counts": status_counts,
         "category_counts": category_counts,
+        "observed_lead_time": {
+            "count": len(sorted_leads),
+            "mean_seconds": mean_lead,
+            "mean_formatted": format_duration(mean_lead) if mean_lead is not None else None,
+            "median_seconds": median_lead,
+            "median_formatted": format_duration(median_lead) if median_lead is not None else None,
+            "items": lead_time_items,
+        },
         "blockers": blockers,
         "aging_non_done": aging_rows,
         "workload_by_assignee": workload,
@@ -256,7 +284,7 @@ def main(argv=None) -> int:
     ap.add_argument("--user", help="Jira user email (live mode)")
     ap.add_argument("--token", help="Jira API token (live mode)")
     ap.add_argument("--project", help="Jira project key")
-    ap.add_argument("--out", type=Path, help="Write full raw issues payload to this path (live mode)")
+    ap.add_argument("--out", type=Path, help="Write processed issues, status_map, and gaps JSON to this path (live mode)")
     ap.add_argument("--json", action="store_true", help="Emit JSON summary (default)")
     ap.add_argument("--self-test", action="store_true", help="Run built-in assertions and exit")
     args = ap.parse_args(argv)
@@ -278,6 +306,8 @@ def main(argv=None) -> int:
     if args.input:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
         issues = payload.get("issues") if isinstance(payload, dict) else payload
+        if status_map is None and isinstance(payload, dict) and isinstance(payload.get("status_map"), dict) and payload.get("status_map"):
+            status_map = payload["status_map"]
         if isinstance(payload, dict) and payload.get("isLast") is False:
             extra_gaps.append("input_incomplete: source JSON has isLast=false")
         if isinstance(payload, dict) and payload.get("gaps"):
@@ -297,13 +327,16 @@ def main(argv=None) -> int:
             url = f"https://{url}"
         client = JiraClient(url, user, token)
         extra = [args.estimate_field] if args.estimate_field else []
-        issues, fetched_map, fetch_gaps = fetch_paginated_jql(client, args.jql, project_key=project, extra_fields=extra)
+        try:
+            issues, fetched_map, fetch_gaps = fetch_paginated_jql(client, args.jql, project_key=project, extra_fields=extra)
+        except JiraAPIError as exc:
+            die(str(exc))
         if status_map is None:
             status_map = fetched_map
         extra_gaps.extend(fetch_gaps)
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(json.dumps({"issues": issues, "gaps": extra_gaps}, indent=2) + "\n", encoding="utf-8")
+            args.out.write_text(json.dumps({"issues": issues, "status_map": status_map, "gaps": extra_gaps}, indent=2) + "\n", encoding="utf-8")
 
     report = rollup_issues(
         issues or [],

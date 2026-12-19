@@ -103,7 +103,7 @@
       "name": "paginate-and-report-gaps",
       "workflow": "workflows/generate-report.md",
       "prompt": "Produce an epic completion report for PROJ-200 when Jira pagination is incomplete (isLast is false) and story points field ID is unknown.",
-      "expected_output": "Discovers the estimation field via main.py fields, runs report_rollup.py with --all-pages or reports incomplete coverage explicitly without guessing completion percentage.",
+      "expected_output": "Discovers the estimation field via main.py fields, runs main.py jql --all-pages or report_rollup.py --jql, or reports incomplete coverage explicitly without guessing completion percentage.",
       "files": [],
       "assertions": [
         "Uses main.py fields to discover custom estimation field IDs",

@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import issue_bundle
 import main as jira_main
 import report_rollup
-from jira.client import get_status_map
+from jira.client import JiraAPIError, get_status_map
+from jira.commands.issues import cmd_issues
 from jira.commands.jql import cmd_jql
 from jira.commands.metadata import cmd_statuses
 from jira.formatters import process_issue
@@ -106,6 +107,180 @@ class TestJiraFixesAndBundles(unittest.TestCase):
 
     def test_main_self_test(self):
         self.assertEqual(jira_main.main(["--self-test"]), 0)
+
+    def test_main_subcommand_out_and_optional_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            nested_jql = Path(tmp) / "sub" / "dir" / "jql.json"
+            nested_fields = Path(tmp) / "meta" / "fields.json"
+            mock_client = MagicMock()
+            mock_client.call.side_effect = [
+                {"isLast": True, "issues": [{"id": "1", "key": "PROJ-1", "fields": {"summary": "Hi"}}]},
+                [{"id": "summary", "name": "Summary"}],
+            ]
+            with patch.dict(os.environ, {"JIRA_PROJECT": ""}, clear=False), \
+                 patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+                 patch.object(jira_main, "JiraClient", return_value=mock_client):
+                rc1 = jira_main.main(["jql", "project = PROJ", "--out", str(nested_jql)])
+                rc2 = jira_main.main(["fields", "--out", str(nested_fields)])
+            self.assertEqual(rc1, 0)
+            self.assertEqual(rc2, 0)
+            self.assertEqual(json.loads(nested_jql.read_text())["issues"][0]["key"], "PROJ-1")
+            self.assertEqual(json.loads(nested_fields.read_text())["summary"], "Summary")
+
+    def test_main_exits_one_on_jira_api_error(self):
+        mock_client = MagicMock()
+        mock_client.call.side_effect = JiraAPIError("Forbidden (403).")
+        with patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+             patch.object(jira_main, "JiraClient", return_value=mock_client), \
+             patch("sys.stderr", new_callable=io.StringIO) as err_buf:
+            with self.assertRaises(SystemExit) as ctx:
+                jira_main.main(["fields"])
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertIn("Forbidden (403).", err_buf.getvalue())
+
+    def test_cmd_jql_raw_all_pages_and_cmd_issues_raw_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jql_out = Path(tmp) / "a" / "raw_jql.json"
+            issues_out = Path(tmp) / "b" / "raw_issues.json"
+            client = MagicMock()
+            client.call.side_effect = [
+                {"isLast": False, "nextPageToken": "p2", "issues": [{"id": "1", "key": "P-1"}]},
+                {"isLast": True, "issues": [{"id": "2", "key": "P-2"}]},
+                {"issues": [{"id": "3", "key": "P-3"}]},
+            ]
+            jql_args = MagicMock(
+                query="project = P",
+                max_results=50,
+                fields=None,
+                expand="",
+                full_issue=False,
+                param=None,
+                raw=True,
+                all_pages=True,
+                out=str(jql_out),
+                project=None,
+            )
+            cmd_jql(client, jql_args)
+            jql_data = json.loads(jql_out.read_text())
+            self.assertTrue(jql_data["isLast"])
+            self.assertEqual([i["key"] for i in jql_data["issues"]], ["P-1", "P-2"])
+
+            issues_args = MagicMock(ids=["P-3"], fields=None, expand="", full_issue=False, raw=True, out=str(issues_out), project=None)
+            cmd_issues(client, issues_args)
+            issues_data = json.loads(issues_out.read_text())
+            self.assertEqual(issues_data["issues"][0]["key"], "P-3")
+
+    def test_issue_bundle_collects_child_subtasks_chunks_100_and_propagates_api_error_msg(self):
+        subtask_refs = [{"key": f"P-{100 + i}"} for i in range(105)]
+        bulk_batches = []
+
+        class _Client:
+            def call(self, method, endpoint, payload=None, query_params=None):
+                if endpoint.endswith("/statuses") or endpoint.endswith("/status"):
+                    return [{"name": "To Do", "statusCategory": {"name": "To Do"}}]
+                if endpoint.endswith("/search/jql"):
+                    return {
+                        "isLast": True,
+                        "issues": [{
+                            "id": "2",
+                            "key": "P-2",
+                            "fields": {
+                                "summary": "Story",
+                                "status": {"name": "To Do"},
+                                "issuetype": {"name": "Story"},
+                                "subtasks": subtask_refs,
+                                "comment": {"total": 0, "comments": []},
+                            },
+                        }],
+                    }
+                if endpoint.endswith("/issue/bulkfetch"):
+                    keys = (payload or {}).get("issueIdsOrKeys") or []
+                    if keys == ["P-1"]:
+                        return {
+                            "issues": [{
+                                "id": "1",
+                                "key": "P-1",
+                                "fields": {
+                                    "summary": "Epic",
+                                    "status": {"name": "To Do"},
+                                    "issuetype": {"name": "Epic"},
+                                    "subtasks": [],
+                                    "comment": {"total": 0, "comments": []},
+                                },
+                            }]
+                        }
+                    bulk_batches.append(len(keys))
+                    return {
+                        "issues": [
+                            {"id": k, "key": k, "fields": {"summary": k, "status": {"name": "To Do"}, "comment": {"total": 0, "comments": []}}}
+                            for k in keys
+                        ]
+                    }
+                raise AssertionError(endpoint)
+
+        bundle = issue_bundle.gather_issue_bundle(_Client(), "P-1", project_key="P")
+        self.assertEqual(bulk_batches, [100, 5])
+        self.assertEqual(len(bundle["subtasks"]), 105)
+        self.assertEqual(bundle["gaps"], [])
+
+        class _ErrorClient:
+            def call(self, method, endpoint, payload=None, query_params=None):
+                if endpoint.endswith("/status"):
+                    return []
+                if endpoint.endswith("/issue/bulkfetch"):
+                    return {"issues": [{"id": "1", "key": "P-1", "fields": {"summary": "Epic", "subtasks": [], "comment": {"total": 0, "comments": []}}}]}
+                if endpoint.endswith("/search/jql"):
+                    raise JiraAPIError("Authentication failed (401).")
+                return []
+
+        err_bundle = issue_bundle.gather_issue_bundle(_ErrorClient(), "P-1")
+        self.assertTrue(any("Authentication failed (401)." in g for g in err_bundle["gaps"]), err_bundle)
+
+    def test_report_rollup_embeds_status_map_and_observed_lead_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_out = Path(tmp) / "exported.json"
+            client = MagicMock()
+            client._status_map_error = None
+            client.call.side_effect = [
+                [{"name": "Done", "statusCategory": {"name": "Done"}}],
+                {
+                    "isLast": True,
+                    "issues": [{
+                        "id": "1",
+                        "key": "P-1",
+                        "fields": {
+                            "summary": "Done task",
+                            "status": {"name": "Done"},
+                            "created": "2026-01-05T09:00:00.000+0000",
+                            "updated": "2026-01-05T11:00:00.000+0000",
+                            "comment": {"total": 0, "comments": []},
+                        },
+                        "changelog": {
+                            "histories": [{
+                                "id": "h1",
+                                "created": "2026-01-05T11:00:00.000+0000",
+                                "items": [{"field": "status", "fromString": "To Do", "toString": "Done"}],
+                            }]
+                        },
+                    }],
+                },
+            ]
+            with patch.object(report_rollup, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+                 patch.object(report_rollup, "JiraClient", return_value=client), \
+                 patch("sys.stdout", new_callable=io.StringIO):
+                rc1 = report_rollup.main(["--jql", "project = P", "--out", str(raw_out)])
+            self.assertEqual(rc1, 0)
+            exported = json.loads(raw_out.read_text())
+            self.assertEqual(exported["status_map"], {"Done": "Done"})
+
+            with patch("sys.stdout", new_callable=io.StringIO) as out2:
+                rc2 = report_rollup.main(["--input", str(raw_out)])
+            self.assertEqual(rc2, 0)
+            rep = json.loads(out2.getvalue())
+            self.assertEqual(rep["completion_pct"], 100.0)
+            self.assertEqual(rep["observed_lead_time"]["count"], 1)
+            self.assertGreater(rep["observed_lead_time"]["mean_seconds"], 0)
+            self.assertEqual(rep["gaps"], [])
 
 
 if __name__ == "__main__":

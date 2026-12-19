@@ -22,7 +22,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from jira.auth import resolve_secret
-from jira.client import JIRA_API_VERSION, JiraClient, get_status_map
+from jira.client import JIRA_API_VERSION, JiraAPIError, JiraClient, get_status_map
 from jira.formatters import process_issue
 from jira.utils import die
 
@@ -115,6 +115,7 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
     ]
 
     children = []
+    raw_subtask_candidates = list(fields.get("subtasks") or [])
     jql_endpoint = f"rest/api/{JIRA_API_VERSION}/search/jql"
     next_token = None
     seen_tokens = set()
@@ -128,13 +129,14 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
             payload["nextPageToken"] = next_token
         try:
             child_resp = client.call("POST", jql_endpoint, payload)
-        except BaseException as exc:
+        except Exception as exc:
             gaps.append(f"children_fetch_error: {exc}")
             break
         for child_raw in child_resp.get("issues") or []:
             child_proc = process_issue(child_raw, [], status_map=status_map)
             child_proc["issuelinks"] = _extract_links(child_raw)
             children.append(child_proc)
+            raw_subtask_candidates.extend((child_raw.get("fields") or {}).get("subtasks") or [])
         if "isLast" not in child_resp:
             gaps.append("children_pagination_unknown: response omitted 'isLast'")
             break
@@ -146,25 +148,28 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
             break
         seen_tokens.add(next_token)
 
-    subtask_keys = [
-        st.get("key")
-        for st in (fields.get("subtasks") or [])
-        if isinstance(st, dict) and st.get("key")
-    ]
-    seen_child_keys = {c.get("key") for c in children}
-    missing_subtasks = [k for k in subtask_keys if k not in seen_child_keys]
+    seen_keys = {key} | {c.get("key") for c in children if c.get("key")}
+    missing_subtasks = []
+    for st in raw_subtask_candidates:
+        if isinstance(st, dict):
+            st_key = st.get("key")
+            if st_key and st_key not in seen_keys:
+                seen_keys.add(st_key)
+                missing_subtasks.append(st_key)
     subtasks = []
-    if missing_subtasks:
+    for idx in range(0, len(missing_subtasks), 100):
+        batch = missing_subtasks[idx : idx + 100]
         try:
             st_resp = client.call(
                 "POST",
                 bulk_endpoint,
-                {"issueIdsOrKeys": missing_subtasks, "fields": ASSESSMENT_FIELDS},
+                {"issueIdsOrKeys": batch, "fields": ASSESSMENT_FIELDS},
             )
             for st_raw in st_resp.get("issues") or []:
                 subtasks.append(process_issue(st_raw, [], status_map=status_map))
-        except BaseException as exc:
+        except Exception as exc:
             gaps.append(f"subtasks_fetch_error: {exc}")
+            break
 
     return {
         "key": primary.get("key") or key,
@@ -183,6 +188,20 @@ def _self_test() -> int:
             if endpoint.endswith("/statuses") or endpoint.endswith("/status"):
                 return [{"name": "In Progress", "statusCategory": {"name": "In Progress"}}]
             if endpoint.endswith("/issue/bulkfetch"):
+                keys = (payload or {}).get("issueIdsOrKeys") or []
+                if keys == ["PROJ-4"]:
+                    return {
+                        "issues": [{
+                            "id": "12",
+                            "key": "PROJ-4",
+                            "fields": {
+                                "summary": "Child Subtask",
+                                "status": {"name": "To Do"},
+                                "issuetype": {"name": "Sub-task"},
+                                "comment": {"total": 0, "comments": []},
+                            },
+                        }]
+                    }
                 return {
                     "issues": [{
                         "id": "10",
@@ -213,6 +232,7 @@ def _self_test() -> int:
                             "status": {"name": "In Progress"},
                             "issuetype": {"name": "Task"},
                             "comment": {"total": 0, "comments": []},
+                            "subtasks": [{"key": "PROJ-4"}],
                         },
                     }],
                 }
@@ -221,6 +241,7 @@ def _self_test() -> int:
     bundle = gather_issue_bundle(_MockClient(), "PROJ-1", project_key="PROJ")
     assert bundle["key"] == "PROJ-1"
     assert len(bundle["children"]) == 1
+    assert len(bundle["subtasks"]) == 1 and bundle["subtasks"][0]["key"] == "PROJ-4"
     assert len(bundle["issuelinks"]) == 1
     assert bundle["gaps"] == []
     print("self-test : PASS")
@@ -258,7 +279,10 @@ def main(argv=None) -> int:
         url = f"https://{url}"
 
     client = JiraClient(url, user, token)
-    bundle = gather_issue_bundle(client, args.key, project_key=project)
+    try:
+        bundle = gather_issue_bundle(client, args.key, project_key=project)
+    except JiraAPIError as exc:
+        die(str(exc))
     rendered = json.dumps(bundle, indent=2)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)

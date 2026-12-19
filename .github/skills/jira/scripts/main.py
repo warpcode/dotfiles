@@ -12,7 +12,7 @@ import sys
 
 from jira.utils import die
 from jira.auth import resolve_secret
-from jira.client import JiraClient
+from jira.client import JiraAPIError, JiraClient
 from jira.formatters import flatten_adf, process_issue
 from jira.commands.jql import cmd_jql
 from jira.commands.issues import cmd_issues
@@ -60,10 +60,19 @@ def main(argv=None):
     parser.add_argument("-v", "--verbose", action="store_true", help="Show verbose details")
     parser.add_argument("--self-test", action="store_true", help="Run built-in assertions and exit")
 
+    sub_common = argparse.ArgumentParser(add_help=False)
+    sub_common.add_argument("--url", default=argparse.SUPPRESS, help="Jira workspace URL")
+    sub_common.add_argument("--user", default=argparse.SUPPRESS, help="Jira user email")
+    sub_common.add_argument("--token", default=argparse.SUPPRESS, help="Jira API token")
+    sub_common.add_argument("--project", default=argparse.SUPPRESS, help="Jira project key")
+    sub_common.add_argument("--raw", action="store_true", default=argparse.SUPPRESS, help="Output raw response from API")
+    sub_common.add_argument("--out", default=argparse.SUPPRESS, help="Write JSON output to file instead of stdout")
+    sub_common.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS, help="Show verbose details")
+
     subparsers = parser.add_subparsers(dest="subcommand")
 
     # JQL
-    p_jql = subparsers.add_parser("jql", help="Search for issues")
+    p_jql = subparsers.add_parser("jql", parents=[sub_common], help="Search for issues")
     p_jql.add_argument("query", help="JQL query string")
     p_jql.add_argument("--max-results", type=int, default=50)
     p_jql.add_argument("--all-pages", action="store_true", help="Follow nextPageToken until isLast is true")
@@ -73,37 +82,36 @@ def main(argv=None):
     p_jql.add_argument("--param", action="append", help="Extra API params (key=value)")
 
     # Issues
-    p_issues = subparsers.add_parser("issues", help="Fetch specific issue details")
+    p_issues = subparsers.add_parser("issues", parents=[sub_common], help="Fetch specific issue details")
     p_issues.add_argument("ids", nargs="+", help="Issue IDs or keys")
     p_issues.add_argument("--fields", help="Comma-separated list of fields")
     p_issues.add_argument("--expand", default="", help="Comma-separated list of expand options")
     p_issues.add_argument("--full-issue", action="store_true", help="Include original JSON")
 
     # Fields
-    p_fields = subparsers.add_parser("fields", help="List or search Jira fields")
+    p_fields = subparsers.add_parser("fields", parents=[sub_common], help="List or search Jira fields")
     p_fields.add_argument("filter", nargs="?", help="Optional search pattern")
 
     # Statuses
-    p_statuses = subparsers.add_parser("statuses", help="List Jira statuses")
+    p_statuses = subparsers.add_parser("statuses", parents=[sub_common], help="List Jira statuses")
     p_statuses.add_argument("--category", help="Filter by category")
 
     # Metadata subcommands (no args needed)
-    subparsers.add_parser("types", help="List available issue types")
-    subparsers.add_parser("priorities", help="List priority levels")
-    subparsers.add_parser("resolutions", help="List resolution types")
-    subparsers.add_parser("projects", help="List available projects")
+    subparsers.add_parser("types", parents=[sub_common], help="List available issue types")
+    subparsers.add_parser("priorities", parents=[sub_common], help="List priority levels")
+    subparsers.add_parser("resolutions", parents=[sub_common], help="List resolution types")
+    subparsers.add_parser("projects", parents=[sub_common], help="List available projects")
 
     # Users
-    p_users = subparsers.add_parser("users", help="Search for Jira users")
+    p_users = subparsers.add_parser("users", parents=[sub_common], help="Search for Jira users")
     p_users.add_argument("query", nargs="?", help="Search string")
     p_users.add_argument("--exact", action="store_true", help="Exact match")
     p_users.add_argument("--expand", help="Fields to expand")
     p_users.add_argument("--full", action="store_true", help="Full user object")
     p_users.add_argument("--max-results", type=int, default=50)
-    p_users.add_argument("--project", help="Project key")
 
     # Call
-    p_call = subparsers.add_parser("call", help="Direct API call")
+    p_call = subparsers.add_parser("call", parents=[sub_common], help="Direct API call")
     p_call.add_argument("method", choices=["GET"])
     p_call.add_argument("endpoint")
     p_call.add_argument("payload", nargs="?", help="JSON payload string")
@@ -123,19 +131,15 @@ def main(argv=None):
     if not url: die("Error: Jira URL is required.")
     if not user: die("Error: Jira User is required.")
     if not token: die("Error: Jira API Token is required.")
-    if not project: die("Error: Jira Project key is required.")
 
     if not url.startswith("http"):
         url = f"https://{url}"
 
     client = JiraClient(url, user, token, verbose=args.verbose)
 
-    # Add project to args if needed for project-specific subcommands
-    if hasattr(args, 'project') and not args.project:
+    # Propagate optional JIRA_PROJECT fallback for subcommands that accept it.
+    if project and not args.project:
         args.project = project
-    elif not hasattr(args, 'project'):
-        # For statuses subcommand which uses project if available
-        setattr(args, 'project', project)
 
     # Command mapping
     command_map = {
@@ -151,7 +155,11 @@ def main(argv=None):
         "call": cmd_call
     }
 
-    command_map[args.subcommand](client, args)
+    try:
+        command_map[args.subcommand](client, args)
+    except JiraAPIError as exc:
+        die(str(exc))
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

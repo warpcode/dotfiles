@@ -1,6 +1,6 @@
-import json
 from ..client import JIRA_API_VERSION, get_status_map
 from ..formatters import process_issue
+from ..utils import emit_json
 
 def cmd_issues(client, args):
     fields_list = None
@@ -16,10 +16,11 @@ def cmd_issues(client, args):
         payload["expand"] = requested_expands
 
     endpoint = f"rest/api/{JIRA_API_VERSION}/issue/bulkfetch"
+    out_path = getattr(args, "out", None)
     response = client.call("POST", endpoint, payload)
 
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
 
     status_map = None
@@ -51,10 +52,4 @@ def cmd_issues(client, args):
         if expand_key in response:
             output[expand_key] = response[expand_key]
 
-    rendered = json.dumps(output)
-    out_path = getattr(args, "out", None)
-    if out_path:
-        with open(out_path, "w", encoding="utf-8") as fh:
-            fh.write(rendered + "\n")
-    else:
-        print(rendered)
+    emit_json(output, out_path)

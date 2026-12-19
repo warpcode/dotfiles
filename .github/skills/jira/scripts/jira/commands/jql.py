@@ -1,7 +1,6 @@
-import json
 from ..client import JIRA_API_VERSION, get_status_map
 from ..formatters import process_issue
-from ..utils import die
+from ..utils import die, emit_json
 
 def cmd_jql(client, args):
     mandatory_fields = ["parent", "summary", "description", "status", "assignee", "issuetype", "comment", "created", "updated", "priority", "labels", "components"]
@@ -31,20 +30,15 @@ def cmd_jql(client, args):
 
     endpoint = f"rest/api/{JIRA_API_VERSION}/search/jql"
     all_pages = getattr(args, "all_pages", False)
+    out_path = getattr(args, "out", None)
     response = client.call("POST", endpoint, payload)
 
     if args.raw and not all_pages:
-        rendered = json.dumps(response)
-        out_path = getattr(args, "out", None)
-        if out_path:
-            with open(out_path, "w", encoding="utf-8") as fh:
-                fh.write(rendered + "\n")
-        else:
-            print(rendered)
+        emit_json(response, out_path)
         return
 
     status_map = None
-    if "changelog" in requested_expands:
+    if not args.raw and "changelog" in requested_expands:
         status_map = get_status_map(client, args.project)
 
     raw_issues = list(response.get("issues") or [])
@@ -72,6 +66,21 @@ def cmd_jql(client, args):
         is_last = page_resp.get("isLast")
         next_token = page_resp.get("nextPageToken")
 
+    if args.raw:
+        raw_output = {
+            "isLast": is_last,
+            "resultsOnPage": len(raw_issues),
+            "nextPageToken": next_token,
+            "issues": raw_issues,
+        }
+        if gaps:
+            raw_output["gaps"] = gaps
+        for expand_key in requested_expands:
+            if expand_key in response:
+                raw_output[expand_key] = response[expand_key]
+        emit_json(raw_output, out_path)
+        return
+
     status_err = getattr(client, "_status_map_error", None)
     if status_err:
         gaps.append(f"status_map_error: {status_err}")
@@ -93,10 +102,4 @@ def cmd_jql(client, args):
         if expand_key in response:
             output[expand_key] = response[expand_key]
 
-    rendered = json.dumps(output)
-    out_path = getattr(args, "out", None)
-    if out_path:
-        with open(out_path, "w", encoding="utf-8") as fh:
-            fh.write(rendered + "\n")
-    else:
-        print(rendered)
+    emit_json(output, out_path)

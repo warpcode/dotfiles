@@ -58,5 +58,6 @@ python3 <skill-dir>/scripts/main.py call GET "/rest/api/3/issue/PROJ-123/transit
 ## Safety & Output Rules
 
 - Use `--out <file>` whenever passing `--all-pages` or `--expand changelog` over large issue sets so stdout does not truncate.
+- When exporting JQL JSON via `main.py jql` for `report_rollup.py --input`, also pass `--full-issue` if custom estimate fields are needed, and export `main.py statuses --out <statuses.json>` alongside it (unless using `report_rollup.py --jql --out`, which embeds `status_map`).
 - `call` rejects `POST`/`PUT`/`DELETE` and rejects absolute URLs so credentials cannot leak to external hosts.
 - Quote JQL strings carefully and inspect `gaps[]` if `isLast` or `status_map` encountered an error.

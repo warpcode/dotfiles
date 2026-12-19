@@ -1,12 +1,13 @@
-import json
 from ..client import JIRA_API_VERSION
+from ..utils import emit_json
 
 def cmd_fields(client, args):
     endpoint = f"rest/api/{JIRA_API_VERSION}/field"
+    out_path = getattr(args, "out", None)
     response = client.call("GET", endpoint)
 
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
 
     if args.filter:
@@ -14,9 +15,10 @@ def cmd_fields(client, args):
         response = [item for item in response if f in item.get("name", "").lower()]
 
     result = {item["id"]: item["name"] for item in response}
-    print(json.dumps(result))
+    emit_json(result, out_path)
 
 def cmd_statuses(client, args):
+    out_path = getattr(args, "out", None)
     if args.project:
         endpoint = f"rest/api/{JIRA_API_VERSION}/project/{args.project}/statuses"
         response = client.call("GET", endpoint)
@@ -35,7 +37,7 @@ def cmd_statuses(client, args):
         response = client.call("GET", endpoint)
 
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
 
     result = {
@@ -54,40 +56,44 @@ def cmd_statuses(client, args):
             if (v.get("category") or "").lower().replace(" ", "-") == cat
         }
 
-    print(json.dumps(result))
+    emit_json(result, out_path)
 
 def cmd_types(client, args):
     endpoint = f"rest/api/{JIRA_API_VERSION}/issuetype"
+    out_path = getattr(args, "out", None)
     response = client.call("GET", endpoint)
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
     result = {item["id"]: {"name": item["name"], "subtask": item.get("subtask")} for item in response}
-    print(json.dumps(result))
+    emit_json(result, out_path)
 
 def cmd_priorities(client, args):
     endpoint = f"rest/api/{JIRA_API_VERSION}/priority"
+    out_path = getattr(args, "out", None)
     response = client.call("GET", endpoint)
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
     result = {item["id"]: item["name"] for item in response}
-    print(json.dumps(result))
+    emit_json(result, out_path)
 
 def cmd_resolutions(client, args):
     endpoint = f"rest/api/{JIRA_API_VERSION}/resolution"
+    out_path = getattr(args, "out", None)
     response = client.call("GET", endpoint)
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
     result = {item["id"]: item["name"] for item in response}
-    print(json.dumps(result))
+    emit_json(result, out_path)
 
 def cmd_projects(client, args):
     endpoint = f"rest/api/{JIRA_API_VERSION}/project"
+    out_path = getattr(args, "out", None)
     response = client.call("GET", endpoint)
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
     result = {item["key"]: item["name"] for item in response}
-    print(json.dumps(result))
+    emit_json(result, out_path)
