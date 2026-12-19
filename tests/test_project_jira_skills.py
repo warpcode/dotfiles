@@ -13,41 +13,49 @@ class TestProjectJiraSkills(unittest.TestCase):
     """Verify issue #405 acceptance criteria across project-* and jira-* skills."""
 
     def test_project_tickets_hierarchy_and_dag_reference(self) -> None:
-        dag_ref = SKILLS_DIR / "project-tickets" / "references" / "hierarchy-and-dependency-dags.md"
+        pm_dir = SKILLS_DIR / "project-management"
+        dag_ref = pm_dir / "references" / "tickets-and-dags.md"
         self.assertTrue(dag_ref.is_file(), f"Missing {dag_ref}")
         content = dag_ref.read_text(encoding="utf-8").lower()
         for phrase in ("ready frontier", "cycle", "depends on", "blocked by", "stack"):
             self.assertIn(phrase, content, f"Missing '{phrase}' in {dag_ref}")
 
-        skill_md = (SKILLS_DIR / "project-tickets" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("hierarchy-and-dependency-dags.md", skill_md)
+        skill_md = (pm_dir / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("tickets-and-dags.md", skill_md)
+        self.assertTrue((pm_dir / "scripts" / "validate_dag.py").is_file())
+        self.assertTrue((pm_dir / "evals" / "evals.json").is_file())
 
     def test_project_tracker_no_literal_subagent_schemas_and_3way_reconciliation(self) -> None:
-        tracker_dir = SKILLS_DIR / "project-tracker"
-        for md_file in tracker_dir.rglob("*.md"):
+        for legacy in ("project-adr", "project-planner", "project-tickets", "project-tracker"):
+            self.assertFalse((SKILLS_DIR / legacy).exists(), f"Legacy project skill still exists: {legacy}")
+
+        pm_dir = SKILLS_DIR / "project-management"
+        for md_file in pm_dir.rglob("*.md"):
             text = md_file.read_text(encoding="utf-8")
             self.assertNotIn("invoke_subagent", text, f"Found invoke_subagent in {md_file}")
             self.assertNotIn('"TypeName"', text, f'Found "TypeName" in {md_file}')
 
-        skill_md = (tracker_dir / "SKILL.md").read_text(encoding="utf-8")
+        skill_md = (pm_dir / "SKILL.md").read_text(encoding="utf-8")
         self.assertRegex(skill_md, r"Branch\s*/\s*PR")
-        self.assertIn("sequencing", skill_md.lower())
+        reconcile_wf = (pm_dir / "workflows" / "reconcile-progress.md").read_text(encoding="utf-8").lower()
+        tracking_ref = (pm_dir / "references" / "tracking-and-evidence.md").read_text(encoding="utf-8").lower()
+        self.assertIn("sequencing", reconcile_wf)
+        self.assertIn("sequencing", tracking_ref)
 
     def test_shared_criterion_evidence_verification_reference(self) -> None:
-        crit_ref = SKILLS_DIR / "project-tracker" / "references" / "criterion-evidence-verification.md"
+        crit_ref = SKILLS_DIR / "project-management" / "references" / "criterion-evidence-verification.md"
         self.assertTrue(crit_ref.is_file(), f"Missing {crit_ref}")
 
-        tracker_skill = (SKILLS_DIR / "project-tracker" / "SKILL.md").read_text(encoding="utf-8")
+        pm_skill = (SKILLS_DIR / "project-management" / "SKILL.md").read_text(encoding="utf-8")
         jira_assess_wf = (SKILLS_DIR / "jira" / "workflows" / "issue-assessment.md").read_text(encoding="utf-8")
-        self.assertIn("criterion-evidence-verification.md", tracker_skill)
+        self.assertIn("criterion-evidence-verification.md", pm_skill)
         self.assertIn("1:1 criterion matrix", jira_assess_wf.lower())
 
     def test_project_planner_and_adr_are_declarative(self) -> None:
         forbidden = ("socratic", "grill", "ask_question", "invoke_subagent")
-        for skill_name in ("project-planner", "project-adr"):
-            skill_text = (SKILLS_DIR / skill_name / "SKILL.md").read_text(encoding="utf-8").lower()
-            for token in forbidden:
-                self.assertNotIn(token, skill_text, f"Found '{token}' in {skill_name}/SKILL.md")
+        skill_text = (SKILLS_DIR / "project-management" / "SKILL.md").read_text(encoding="utf-8").lower()
+        for token in forbidden:
+            self.assertNotIn(token, skill_text, f"Found '{token}' in project-management/SKILL.md")
 
     def test_project_architect_agent_exists(self) -> None:
         agent_file = AGENTS_DIR / "project-architect.agent.md"
@@ -63,9 +71,7 @@ class TestProjectJiraSkills(unittest.TestCase):
         agent_file = AGENTS_DIR / "project-architect.agent.md"
         text = agent_file.read_text(encoding="utf-8")
         for skill_name in (
-            "project-planner",
-            "project-adr",
-            "project-tickets",
+            "project-management",
             "code-architecture",
             "database-architecture",
             "github",
@@ -119,7 +125,8 @@ class TestProjectJiraSkills(unittest.TestCase):
         self.assertNotIn("exactly: do not omit", skill_text.lower())
 
     def test_ticket_templates_make_plan_trailer_optional(self) -> None:
-        templates_dir = SKILLS_DIR / "project-tickets" / "templates"
+        templates_dir = SKILLS_DIR / "project-management" / "templates"
+        self.assertTrue((templates_dir / "adr.md").is_file())
         for name in ("task.md", "story.md"):
             text = (templates_dir / name).read_text(encoding="utf-8")
             self.assertNotIn("| **Plan Link** |", text, f"Mandatory Plan Link in {name}")

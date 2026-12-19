@@ -37,12 +37,12 @@
     {
       "query": "Write an Architecture Decision Record with P0/P1 forces and fitness functions for choosing Postgres",
       "should_trigger": false,
-      "expected_skill": "project-adr"
+      "expected_skill": "project-management"
     },
     {
       "query": "Decompose our PRD into vertical slices under 3 points and validate the dependency DAG",
       "should_trigger": false,
-      "expected_skill": "project-tickets"
+      "expected_skill": "project-management"
     },
     {
       "query": "Review this local git diff for N+1 queries and missing unit tests",
