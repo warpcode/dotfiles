@@ -158,6 +158,16 @@ class TestRunEvals(unittest.TestCase):
         self.assertEqual(res["metrics"]["recall"], 1.0)
         self.assertEqual(res["metrics"]["false_positive_rate"], 0.0)
 
+    def test_parse_selected_skills_avoids_hyphenated_compound_false_positives(self):
+        self.assertEqual(
+            run_evals.parse_selected_skills("Use my-alpha-skill-tool for this", {"alpha-skill"}),
+            [],
+        )
+        self.assertEqual(
+            run_evals.parse_selected_skills("Load alpha-skill for this.", {"alpha-skill"}),
+            ["alpha-skill"],
+        )
+
     def test_tasks_manifest_and_aggregation(self):
         manifests = run_evals.build_task_manifests(self.alpha)
         self.assertTrue(manifests["ok"])
