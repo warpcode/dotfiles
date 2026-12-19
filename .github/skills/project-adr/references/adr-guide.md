@@ -37,7 +37,7 @@ An ADR without an automated fitness function is merely wishful thinking. Every a
 
 | Decision Type | Fitness Function Pattern | Example Command |
 |---|---|---|
-| **Directory / Schema Standard** | Static path & schema validator | `python3 scripts/validate.py` |
+| **Directory / Schema Standard** | Static path & schema validator | `<repo-validator-command>` |
 | **Dependency Restriction** | Dependency tree linter / disallowlist | `pip-audit` / `cargo-deny` |
 | **Architectural Boundary** | Import boundary / layer checker | `arch-lint` / `eslint-plugin-import` |
 | **Error Handling Invariant** | Static AST checker / test assertion | Unit test asserting typed exceptions |

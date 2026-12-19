@@ -6,11 +6,11 @@ Standard Operating Procedure for auditing triggering reliability, structural hea
 
 ## Audit Execution Steps
 
-1. **Structural Validation**: Execute `python3 scripts/validate.py <skill-path>` to catch syntax, frontmatter, and missing resource errors.
+1. **Structural & Eval Validation**: Execute `python3 <skill-dir>/scripts/validate.py --strict-evals <skill-path>` and `python3 <skill-dir>/scripts/run_evals.py --mode schema <skill-path>` to catch syntax, frontmatter, missing resource, and eval coverage errors.
 2. **Triggering Review**:
    - Inspect frontmatter `description` for literal user trigger phrases.
    - Verify length is under 1024 characters.
-   - Address undertriggering or overtriggering using evaluation protocols in `@references/skills/evals.md`.
+   - Address undertriggering or overtriggering using `@workflows/run-skill-evals.md` and `@scripts/run_evals.py --mode triggers`.
 3. **Progressive Disclosure Audit**:
    - Verify `SKILL.md` body is concise (<500 lines, target ~60-80 lines).
    - Ensure deep domain knowledge is deferred to `@references/`.
@@ -47,7 +47,7 @@ Standard Operating Procedure for auditing triggering reliability, structural hea
    - [ ] **Large payloads write to `--out`, not stdout.** Agents truncate long
          stdout and silently conclude from partial data.
 6. **Empirical Script Usage Audit** (check bundled scripts against conversation transcripts):
-   Run `python3 scripts/audit_bundled_scripts.py <skill-path> --sessions 200`
+   Run `python3 <skill-dir>/scripts/audit_bundled_scripts.py <skill-path> --sessions 200`
    (or `validate.py --audit-script-usage <skill-path>`).
    Queries `ai-conversation-review`'s `search_tools.py` over conversation transcripts
    (default 200 sessions, configurable with `--sessions <N>` or `--all`).
