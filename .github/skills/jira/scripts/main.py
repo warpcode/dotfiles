@@ -11,7 +11,7 @@ import argparse
 import sys
 
 from jira.utils import die
-from jira.auth import resolve_secret
+from jira.auth import resolve_config, resolve_secret
 from jira.client import JiraAPIError, JiraClient
 from jira.formatters import flatten_adf, process_issue
 from jira.commands.jql import cmd_jql
@@ -123,10 +123,10 @@ def main(argv=None):
         parser.error("the following arguments are required: subcommand")
 
     # Resolve credentials
-    url = args.url or resolve_secret("JIRA_URL")
-    user = args.user or resolve_secret("JIRA_USER")
+    url = args.url or resolve_config("JIRA_URL")
+    user = args.user or resolve_config("JIRA_USER")
     token = args.token or resolve_secret("JIRA_API_TOKEN")
-    project = args.project or resolve_secret("JIRA_PROJECT")
+    project = args.project or resolve_config("JIRA_PROJECT")
 
     if not url: die("Error: Jira URL is required.")
     if not user: die("Error: Jira User is required.")

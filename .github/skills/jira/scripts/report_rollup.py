@@ -22,7 +22,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
-from jira.auth import resolve_secret
+from jira.auth import resolve_config, resolve_secret
 from jira.client import JIRA_API_VERSION, JiraAPIError, JiraClient, get_status_map
 from jira.formatters import process_issue
 from jira.utils import die, format_duration
@@ -316,10 +316,10 @@ def main(argv=None) -> int:
         if isinstance(payload, dict) and payload.get("gaps"):
             extra_gaps.extend(payload["gaps"])
     else:
-        url = args.url or resolve_secret("JIRA_URL")
-        user = args.user or resolve_secret("JIRA_USER")
+        url = args.url or resolve_config("JIRA_URL")
+        user = args.user or resolve_config("JIRA_USER")
         token = args.token or resolve_secret("JIRA_API_TOKEN")
-        project = args.project or resolve_secret("JIRA_PROJECT")
+        project = args.project or resolve_config("JIRA_PROJECT")
         if not url:
             die("Error: Jira URL is required.")
         if not user:

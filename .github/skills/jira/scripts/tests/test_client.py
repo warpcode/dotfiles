@@ -1,7 +1,8 @@
+import io
 import unittest
 import sys
 import os
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -125,6 +126,24 @@ class TestJiraClient(unittest.TestCase):
                 client.call("GET", "https://attacker.example/collect")
 
         urlopen.assert_not_called()
+
+    def test_verbose_logging_redacts_base_url_and_secret_token(self):
+        client = JiraClient("https://user:pass@jira.example", "u", "secret-tok", verbose=True)
+        fake_response = MagicMock()
+        fake_response.getcode.return_value = 200
+        fake_response.read.return_value = b"{}"
+        fake_response.__enter__.return_value = fake_response
+
+        with patch("jira.client.urlopen", return_value=fake_response), \
+             patch("sys.stderr", new_callable=io.StringIO) as err_buf:
+            res = client.call("GET", "rest/api/3/myself")
+
+        self.assertEqual(res, {})
+        stderr_text = err_buf.getvalue()
+        self.assertIn("Request: GET /rest/api/3/myself", stderr_text)
+        self.assertNotIn("user:pass", stderr_text)
+        self.assertNotIn("jira.example", stderr_text)
+        self.assertNotIn("secret-tok", stderr_text)
 
 if __name__ == "__main__":
     unittest.main()

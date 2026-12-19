@@ -118,7 +118,8 @@ class TestJiraFixesAndBundles(unittest.TestCase):
                 [{"id": "summary", "name": "Summary"}],
             ]
             with patch.dict(os.environ, {"JIRA_PROJECT": ""}, clear=False), \
-                 patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+                 patch.object(jira_main, "resolve_config", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u"}.get(k)), \
+                 patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_API_TOKEN": "tok"}.get(k)), \
                  patch.object(jira_main, "JiraClient", return_value=mock_client):
                 rc1 = jira_main.main(["jql", "project = PROJ", "--out", str(nested_jql)])
                 rc2 = jira_main.main(["fields", "--out", str(nested_fields)])
@@ -130,7 +131,8 @@ class TestJiraFixesAndBundles(unittest.TestCase):
     def test_main_exits_one_on_jira_api_error(self):
         mock_client = MagicMock()
         mock_client.call.side_effect = JiraAPIError("Forbidden (403).")
-        with patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+        with patch.object(jira_main, "resolve_config", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u"}.get(k)), \
+             patch.object(jira_main, "resolve_secret", side_effect=lambda k: {"JIRA_API_TOKEN": "tok"}.get(k)), \
              patch.object(jira_main, "JiraClient", return_value=mock_client), \
              patch("sys.stderr", new_callable=io.StringIO) as err_buf:
             with self.assertRaises(SystemExit) as ctx:
@@ -286,7 +288,8 @@ class TestJiraFixesAndBundles(unittest.TestCase):
                     }],
                 },
             ]
-            with patch.object(report_rollup, "resolve_secret", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u", "JIRA_API_TOKEN": "tok"}.get(k)), \
+            with patch.object(report_rollup, "resolve_config", side_effect=lambda k: {"JIRA_URL": "https://jira.example", "JIRA_USER": "u"}.get(k)), \
+                 patch.object(report_rollup, "resolve_secret", side_effect=lambda k: {"JIRA_API_TOKEN": "tok"}.get(k)), \
                  patch.object(report_rollup, "JiraClient", return_value=client), \
                  patch("sys.stdout", new_callable=io.StringIO):
                 rc1 = report_rollup.main(["--jql", "project = P", "--out", str(raw_out)])

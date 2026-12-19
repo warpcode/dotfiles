@@ -30,7 +30,7 @@ class JiraClient:
             url = f"{url}?{urlencode(query_params)}"
 
         if self.verbose:
-            err(f"Request: {method} {url}")
+            err(f"Request: {method} /{endpoint.lstrip('/')}")
             if payload:
                 err(f"Payload: {json.dumps(payload)}")
 
