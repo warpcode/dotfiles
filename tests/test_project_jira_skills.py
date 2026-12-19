@@ -47,9 +47,9 @@ class TestProjectJiraSkills(unittest.TestCase):
         self.assertTrue(crit_ref.is_file(), f"Missing {crit_ref}")
 
         pm_skill = (SKILLS_DIR / "project-management" / "SKILL.md").read_text(encoding="utf-8")
-        jira_assess_skill = (SKILLS_DIR / "jira-issue-assessment" / "SKILL.md").read_text(encoding="utf-8")
+        jira_assess_wf = (SKILLS_DIR / "jira" / "workflows" / "issue-assessment.md").read_text(encoding="utf-8")
         self.assertIn("criterion-evidence-verification.md", pm_skill)
-        self.assertIn("criterion-evidence-verification.md", jira_assess_skill)
+        self.assertIn("1:1 criterion matrix", jira_assess_wf.lower())
 
     def test_project_planner_and_adr_are_declarative(self) -> None:
         forbidden = ("socratic", "grill", "ask_question", "invoke_subagent")
@@ -75,7 +75,7 @@ class TestProjectJiraSkills(unittest.TestCase):
             "code-architecture",
             "database-architecture",
             "github",
-            "jira-api",
+            "jira",
         ):
             self.assertIn(skill_name, text, f"Missing knowledge centre '{skill_name}'")
 
@@ -108,13 +108,20 @@ class TestProjectJiraSkills(unittest.TestCase):
             bad = [(c, s, d) for c, s, d in results if s in ("FAIL", "WARN")]
             self.assertEqual(bad, [], f"{validator_name} reported issues: {bad}")
 
-    def test_jira_issue_assessment_rigid_prompt_removed(self) -> None:
-        old_template = SKILLS_DIR / "jira-issue-assessment" / "templates" / "assessment-report.md"
-        old_validator = SKILLS_DIR / "jira-issue-assessment" / "scripts" / "validate_assessment_report.py"
-        self.assertFalse(old_template.exists(), f"Rigid template still exists: {old_template}")
-        self.assertFalse(old_validator.exists(), f"Rigid validator still exists: {old_validator}")
+    def test_jira_skills_consolidated_without_rigid_prompt(self) -> None:
+        for legacy in ("jira-api", "jira-issue-assessment", "jira-reporting"):
+            self.assertFalse((SKILLS_DIR / legacy).exists(), f"Legacy jira skill still exists: {legacy}")
 
-        skill_text = (SKILLS_DIR / "jira-issue-assessment" / "SKILL.md").read_text(encoding="utf-8")
+        jira_dir = SKILLS_DIR / "jira"
+        for expected in (
+            jira_dir / "SKILL.md",
+            jira_dir / "workflows" / "issue-assessment.md",
+            jira_dir / "workflows" / "generate-report.md",
+            jira_dir / "evals" / "evals.json",
+        ):
+            self.assertTrue(expected.is_file(), f"Missing consolidated jira file: {expected}")
+
+        skill_text = (jira_dir / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("exactly: do not omit", skill_text.lower())
 
     def test_ticket_templates_make_plan_trailer_optional(self) -> None:

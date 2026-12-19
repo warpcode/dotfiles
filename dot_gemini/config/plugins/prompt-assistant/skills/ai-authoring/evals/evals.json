@@ -42,7 +42,7 @@
     {
       "query": "Write an ADR with fitness functions for choosing Postgres over SQLite",
       "should_trigger": false,
-      "expected_skill": "project-adr"
+      "expected_skill": "project-management"
     },
     {
       "query": "Rebase my stacked PR branch onto the updated parent branch",

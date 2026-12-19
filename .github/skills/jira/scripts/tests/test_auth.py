@@ -7,7 +7,7 @@ from unittest.mock import patch, MagicMock
 # Add parent directory to sys.path to find the jira package
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from jira.auth import resolve_secret
+from jira.auth import resolve_config, resolve_secret
 
 
 class TestAuth(unittest.TestCase):
@@ -76,6 +76,21 @@ class TestAuth(unittest.TestCase):
     def test_resolve_secret_cmd_empty_output(self, mock_run):
         mock_run.return_value = MagicMock(stdout="   \n", returncode=0)
         self.assertIsNone(resolve_secret("MY_SECRET"))
+
+    @patch.dict(os.environ, {"JIRA_URL": "https://jira.example", "DF_SECRET_GET_CMD": "df.secrets get"}, clear=True)
+    @patch("subprocess.run")
+    def test_resolve_config_env_and_cmd_fallback(self, mock_run):
+        self.assertEqual(resolve_config("JIRA_URL"), "https://jira.example")
+        mock_run.assert_not_called()
+
+        mock_run.return_value = MagicMock(stdout="PROJ\n", returncode=0)
+        self.assertEqual(resolve_config("JIRA_PROJECT"), "PROJ")
+        mock_run.assert_called_once_with(
+            ["df.secrets", "get", "JIRA_PROJECT"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ Tracker-agnostic procedure for auditing epic/issue completion across Tracker Sta
 
 ## 1. Gather & Normalize Inputs
 
-1. Collect issue/epic hierarchy and dependency links from the active tracker (`github`, `jira-api` / `jira`, or raw JSON/CSV/Markdown export) and normalize statuses to `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE` (`@references/tracking-and-evidence.md`).
+1. Collect issue/epic hierarchy and dependency links from the active tracker (`github`, `jira`, or raw JSON/CSV/Markdown export) and normalize statuses to `OPEN`, `IN_PROGRESS`, `BLOCKED`, `DONE` (`@references/tracking-and-evidence.md`).
 2. Gather matching branches, commits, and PR stack metadata via `git-expert` / `github` (or provided VCS dump).
 3. Validate the ticket dependency graph with `@scripts/validate_dag.py` to detect cycles or sequencing inversions.
 

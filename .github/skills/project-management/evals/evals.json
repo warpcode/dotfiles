@@ -34,7 +34,7 @@
     {
       "query": "Search Jira with JQL for all open bugs assigned to me in project PROJ",
       "should_trigger": false,
-      "expected_skill": "jira-api"
+      "expected_skill": "jira"
     },
     {
       "query": "Review this pull request diff for race conditions, N+1 queries, and missing tests",

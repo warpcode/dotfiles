@@ -14,6 +14,7 @@ driven by a skill's bundled script.
 | Security findings, exposure, auth review | `code-security-audit` |
 | GitHub operations (PRs, issues, Sub-Issues, Dependabot, `gh` CLI) | `github` |
 | Project planning, ADRs, ticket DAGs, and progress tracking | `project-management` |
+| Jira queries, issue assessment, and reports | `jira` |
 | Post-session skill/instruction improvement | `ai-conversation-review` |
 
 For interactive plan stress-testing and Socratic refinement, use the `project-architect` agent (`.github/agents/project-architect.agent.md`).

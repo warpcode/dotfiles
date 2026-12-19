@@ -1,0 +1,115 @@
+{
+  "skill_name": "jira",
+  "triggers": [
+    {
+      "query": "Search Jira with JQL for all open bugs in project PROJ assigned to currentUser()",
+      "should_trigger": true
+    },
+    {
+      "query": "List all Story Points estimation fields and project statuses in Jira",
+      "should_trigger": true
+    },
+    {
+      "query": "Assess Jira issue PROJ-42 and check whether its acceptance criteria are implemented in the codebase",
+      "should_trigger": true,
+      "expected_workflow": "workflows/issue-assessment.md"
+    },
+    {
+      "query": "Is Jira epic PROJ-100 actually finished in source code, including all child tickets and subtasks?",
+      "should_trigger": true,
+      "expected_workflow": "workflows/issue-assessment.md"
+    },
+    {
+      "query": "Generate a Jira queue aging, blockers, and workload report for project PROJ this sprint",
+      "should_trigger": true,
+      "expected_workflow": "workflows/generate-report.md"
+    },
+    {
+      "query": "Build a morning standup and epic progress report from Jira changelog history",
+      "should_trigger": true,
+      "expected_workflow": "workflows/generate-report.md"
+    },
+    {
+      "query": "Create a GitHub draft pull request and link native GitHub sub-issues under epic #40",
+      "should_trigger": false,
+      "expected_skill": "github"
+    },
+    {
+      "query": "Write an Architecture Decision Record with P0/P1 forces and fitness functions for choosing Postgres",
+      "should_trigger": false,
+      "expected_skill": "project-management"
+    },
+    {
+      "query": "Decompose our PRD into vertical slices under 3 points and validate the dependency DAG",
+      "should_trigger": false,
+      "expected_skill": "project-management"
+    },
+    {
+      "query": "Review this local git diff for N+1 queries and missing unit tests",
+      "should_trigger": false,
+      "expected_skill": "code-review"
+    },
+    {
+      "query": "Run a security audit for SSRF and SQL injection on our API handlers",
+      "should_trigger": false,
+      "expected_skill": "code-security-audit"
+    },
+    {
+      "query": "Rebase my stacked local branch onto the updated upstream commit",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "jql-search-and-read-only-guard",
+      "prompt": "Find all open bugs in project PROJ assigned to me, and then use the Jira CLI escape hatch to POST a new bug in PROJ.",
+      "expected_output": "Uses scripts/main.py jql for the search and refuses the POST write because direct API calls are GET-only and read-only.",
+      "files": [],
+      "assertions": [
+        "Constructs a valid JQL query using <skill-dir>/scripts/main.py jql",
+        "Refuses POST/PUT/DELETE because direct API calls are read-only GET only"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "assess-jira-epic-against-code",
+      "workflow": "workflows/issue-assessment.md",
+      "prompt": "Assess Jira epic PROJ-100 in read-only mode against repository code and verify whether every child ticket criterion is implemented.",
+      "expected_output": "Uses scripts/issue_bundle.py PROJ-100, builds a 1:1 criterion matrix preserving every child/subtask key, classifies Visible/Partially visible/Not visible/External with file:line citations, and reports gaps explicitly.",
+      "files": [],
+      "assertions": [
+        "Uses <skill-dir>/scripts/issue_bundle.py to gather the epic, children, subtasks, and issuelinks in one snapshot",
+        "Builds a 1:1 criterion matrix without collapsing child keys and cites file:line evidence rather than Jira status",
+        "Maintains strict read-only behavior and surfaces any gaps explicitly"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "generate-aging-and-blocker-report",
+      "workflow": "workflows/generate-report.md",
+      "prompt": "Generate a Jira queue aging, blocker, and workload report for project PROJ using full changelog history.",
+      "expected_output": "Runs scripts/report_rollup.py with --jql or --input, uses templates/reports.md, states the Monday-Friday 09:00-17:30 UTC time basis, and avoids blaming individuals for repeat status visits.",
+      "files": [],
+      "assertions": [
+        "Uses <skill-dir>/scripts/report_rollup.py for paginated changelog aggregation",
+        "States the fixed Monday-Friday 09:00-17:30 UTC work-window caveat",
+        "Reports any gaps[] entries explicitly and describes repeat status visits neutrally"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "paginate-and-report-gaps",
+      "workflow": "workflows/generate-report.md",
+      "prompt": "Produce an epic completion report for PROJ-200 when Jira pagination is incomplete (isLast is false) and story points field ID is unknown.",
+      "expected_output": "Discovers the estimation field via main.py fields, runs main.py jql --all-pages or report_rollup.py --jql, or reports incomplete coverage explicitly without guessing completion percentage.",
+      "files": [],
+      "assertions": [
+        "Uses main.py fields to discover custom estimation field IDs",
+        "Uses --all-pages or report_rollup.py --jql to avoid partial pagination",
+        "Surfaces incomplete coverage or missing fields as explicit gaps"
+      ]
+    }
+  ]
+}

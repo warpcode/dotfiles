@@ -33,4 +33,4 @@ Tracker-agnostic planning, Architecture Decision Records, vertical ticket slicin
 - **One-way doors require ADRs**: Every accepted `ADR-*` requires ranked `P0`/`P1`/`P2` forces, rejected alternatives, and a runnable automated fitness function; never overwrite accepted ADRs in place.
 - **Vertical slices <= 3.0 pt**: Split `>= 5.0 pt` items; separate containment (`Parent`/`Sub-issue`) from execution edges (`Depends on`/`Blocked by`).
 - **Code ground truth over claimed status**: Never treat `Done`/`Closed` status or merged PRs as criterion completion without `file:line` source evidence.
-- **Tracker-agnostic**: Consume external issue dumps or delegate to `github` (and read-only Jira inspection via `jira-api` / `jira` lookup, using external CLI/export for Jira writes) without coupling specs to one tracker.
+- **Tracker-agnostic**: Consume external issue dumps or delegate to `github` (and read-only Jira inspection via `jira` lookup, using external CLI/export for Jira writes) without coupling specs to one tracker.
