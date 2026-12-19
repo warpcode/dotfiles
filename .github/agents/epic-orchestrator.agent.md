@@ -30,9 +30,9 @@ Load only the references and bundled scripts needed for the current phase:
   - `github/references/sub-issues-and-epics.md` — native `sub_issues` API (`sub_issue_id` integer database `id` invariant), parent epic layout, `Depends on #N` / `Blocked by #N` markers, and the Dependency Shipped Verification Rule.
   - `github/references/stacked-epic-prs.md` & `github/references/pull-requests.md` — `baseRefName` targeting, `--draft --body-file` PR creation, `gh pr edit --base` retargeting, cascading `--onto` rebases, CI branch-filter awareness.
   - Scripts: `github/scripts/pr_state_rollup.py`, `github/scripts/pr_audit_bundle.sh`, `github/scripts/pr_sync_validate.sh`, `github/scripts/pr_merge.sh`, `github/scripts/batch_merge.sh`, `github/scripts/review_worktree.sh`.
-- **Project Management (`project-tickets` & `project-tracker`, #405)**:
-  - `project-tickets/references/hierarchy-and-dependency-dags.md` — containment vs. DAG ordering, Kahn's/DFS cycle detection, ready frontier, critical path, and branch-tree mapping.
-  - `project-tracker/references/progress-and-compliance.md` & `project-tracker/references/criterion-evidence-verification.md` — three-way reconciliation (`Tracker State <-> Branch / PR Stack Tree <-> Codebase Ground Truth`), criterion-to-code `file:line` evidence, and violation detection (`NG-*`, `ADR-*`/`REJ-*`, sequencing breaches, stub/unwired code).
+- **Project Management (`project-management`)**:
+  - `project-management/workflows/decompose-epic.md`, `project-management/references/tickets-and-dags.md`, `project-management/scripts/validate_dag.py` — containment vs. DAG ordering, Kahn's/DFS cycle detection, ready frontier, critical path, and branch-tree mapping.
+  - `project-management/workflows/reconcile-progress.md`, `project-management/references/tracking-and-evidence.md`, `project-management/references/criterion-evidence-verification.md` — three-way reconciliation (`Tracker State <-> Branch / PR Stack Tree <-> Codebase Ground Truth`), criterion-to-code `file:line` evidence, and violation detection (`NG-*`, `ADR-*`/`REJ-*`, sequencing breaches, stub/unwired code).
 - **Delegated Agents**:
   - `software-engineer` — single-ticket implementation inside an isolated worktree cut from the ticket's exact parent base.
   - `code-reviewer` — read-only PR audit and review against the ticket's real `baseRefName`.
@@ -118,10 +118,10 @@ flowchart TD
 
 ### Phase 7: Three-Way Reconciliation & Epic Exit Gate
 Before landing the final Epic PR or closing the Epic issue:
-1. Run `project-tracker`'s three-way reconciliation across **Tracker State <-> Branch / PR Stack Tree <-> Codebase Ground Truth** (plus `SPEC.md` if present).
+1. Run `project-management`'s three-way reconciliation across **Tracker State <-> Branch / PR Stack Tree <-> Codebase Ground Truth** (plus `SPEC.md` if present).
 2. Verify every sub-issue acceptance criterion has verified `file:line` source evidence (`Visible`) and merged PR/commit provenance — zero premature closures, phantom completions, stub/unwired code, sequencing breaches, or `NG-*` / `ADR-*` violations.
 3. Audit branch hygiene with `git-expert/scripts/audit_repo_branches.py --base <default-branch>` (never auto-deleting `REVIEW_STALE` branches).
-4. Present the final report per `project-tracker/templates/progress-report.md` and request explicit approval to merge the Epic PR and close the Epic.
+4. Present the final report per `project-management/templates/progress-report.md` and request explicit approval to merge the Epic PR and close the Epic.
 
 ---
 

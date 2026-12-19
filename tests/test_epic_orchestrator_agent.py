@@ -46,12 +46,11 @@ class TestEpicOrchestratorAgent(unittest.TestCase):
         for skill_ref in (
             "git-expert/",
             "github/",
-            "project-tickets/",
-            "project-tracker/",
+            "project-management/",
         ):
             self.assertIn(skill_ref, text, f"Missing reference to {skill_ref}")
 
-        for legacy_skill in ("github-pr/", "github-issues/", "github-cli/"):
+        for legacy_skill in ("github-pr/", "github-issues/", "github-cli/", "project-tickets/", "project-tracker/"):
             self.assertNotIn(
                 legacy_skill,
                 text,

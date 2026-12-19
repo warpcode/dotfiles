@@ -3,9 +3,9 @@
 | Metadata | Details |
 |---|---|
 | **Author / Team** | [Author / Team] |
-| **Status** | Draft | In Review | Approved | In Development | Implemented | Superseded |
+| **Status** | Draft \| In Review \| Approved \| In Development \| Implemented \| Superseded |
 | **Created Date** | YYYY-MM-DD |
-| **Related ADRs** | [`ADR-000x`](../docs/adr/000x-slug.md) |
+| **Related ADRs** | [`ADR-000x`](../adr/000x-slug.md) |
 | **Target Release** | [Milestone / Release / Version] |
 | **External Tracker** | [Jira / GitHub Issue Link](url) |
 

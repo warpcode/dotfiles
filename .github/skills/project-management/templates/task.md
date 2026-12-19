@@ -25,4 +25,4 @@
 Upon completion, link verifiable evidence:
 - **Pull Request**: `[PR #...](url)`
 - **Commit**: `Commit <sha>` (literal, no link)
-- **Check Pass**: [Command executed proving resolution, e.g. `./validate.sh`]
+- **Check Pass**: [Command executed proving resolution, e.g. `<validation-command>`]

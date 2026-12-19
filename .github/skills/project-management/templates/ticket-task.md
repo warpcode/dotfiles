@@ -22,4 +22,4 @@
 ## 4. Subtask Layer Decomposition
 - [ ] **[CORE / BE]**: Domain logic and interface implementation
 - [ ] **[DOCS]**: Spec, ADR, or documentation update
-- [ ] **[QA]**: Automated unit/integration regression tests (`./validate.sh`)
+- [ ] **[QA]**: Automated unit/integration regression tests (`<validation-command>`)

@@ -47,7 +47,7 @@ Rank the forces acting on this choice:
 ## 5. Automated Fitness Function
 Every accepted ADR must define an automated check proving ongoing repository compliance:
 - **Check Type**: Linter \| Static Check \| Unit Test \| Integration Suite
-- **Command**: `[Exact verification command, e.g. ./validate.sh --lint-only]`
+- **Command**: `[Exact verification command, e.g. <repo-validation-command>]`
 - **Failure Condition**: [What specific signal fails CI if this decision is violated]
 
 ---
