@@ -220,7 +220,10 @@ def fetch_paginated_jql(client, query: str, project_key: str | None = None, extr
         if "isLast" not in resp:
             gaps.append("pagination_unknown: Jira response omitted 'isLast'; results may be incomplete")
             break
-        if resp.get("isLast") is True or not resp.get("nextPageToken"):
+        if resp.get("isLast") is True:
+            break
+        if not resp.get("nextPageToken"):
+            gaps.append("pagination_incomplete: isLast is not true but nextPageToken is missing")
             break
         next_token = resp.get("nextPageToken")
         if next_token in seen_tokens:

@@ -88,6 +88,8 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
         {"issueIdsOrKeys": [key], "fields": ASSESSMENT_FIELDS},
     )
     raw_issues = primary_resp.get("issues") or []
+    for err_item in (primary_resp.get("issueErrors") or []):
+        gaps.append(f"primary_issue_error: {err_item}")
     if not raw_issues:
         gaps.append(f"issue_not_found: {key}")
         return {
@@ -140,7 +142,10 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
         if "isLast" not in child_resp:
             gaps.append("children_pagination_unknown: response omitted 'isLast'")
             break
-        if child_resp.get("isLast") is True or not child_resp.get("nextPageToken"):
+        if child_resp.get("isLast") is True:
+            break
+        if not child_resp.get("nextPageToken"):
+            gaps.append("children_pagination_incomplete: isLast is not true but nextPageToken is missing")
             break
         next_token = child_resp.get("nextPageToken")
         if next_token in seen_tokens:
@@ -167,6 +172,8 @@ def gather_issue_bundle(client, key: str, project_key: str | None = None, max_ch
             )
             for st_raw in st_resp.get("issues") or []:
                 subtasks.append(process_issue(st_raw, [], status_map=status_map))
+            for err_item in (st_resp.get("issueErrors") or []):
+                gaps.append(f"subtask_issue_error: {err_item}")
         except Exception as exc:
             gaps.append(f"subtasks_fetch_error: {exc}")
             break

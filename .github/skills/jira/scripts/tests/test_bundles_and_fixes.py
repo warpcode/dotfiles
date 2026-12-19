@@ -303,6 +303,54 @@ class TestJiraFixesAndBundles(unittest.TestCase):
             self.assertGreater(rep["observed_lead_time"]["mean_seconds"], 0)
             self.assertEqual(rep["gaps"], [])
 
+    def test_issue_bundle_and_rollup_surface_issue_errors_and_incomplete_pagination(self):
+        class _IssueErrorsAndTruncatedChildrenClient:
+            def call(self, method, endpoint, payload=None, query_params=None):
+                if endpoint.endswith("/status"):
+                    return []
+                if endpoint.endswith("/issue/bulkfetch"):
+                    keys = (payload or {}).get("issueIdsOrKeys") or []
+                    if keys == ["P-MISSING"]:
+                        return {"issues": [], "issueErrors": [{"key": "P-MISSING", "status": 404}]}
+                    if keys == ["P-1"]:
+                        return {
+                            "issues": [{
+                                "id": "1",
+                                "key": "P-1",
+                                "fields": {
+                                    "summary": "Epic",
+                                    "subtasks": [{"key": "P-SUB-OK"}, {"key": "P-SUB-403"}],
+                                    "comment": {"total": 0, "comments": []},
+                                },
+                            }],
+                            "issueErrors": [{"key": "P-WARN", "status": 403}],
+                        }
+                    return {
+                        "issues": [{"id": "2", "key": "P-SUB-OK", "fields": {"summary": "Sub OK", "comment": {"total": 0, "comments": []}}}],
+                        "issueErrors": [{"key": "P-SUB-403", "status": 403}],
+                    }
+                if endpoint.endswith("/search/jql"):
+                    return {"isLast": False, "issues": []}
+                raise AssertionError(endpoint)
+
+        missing_bundle = issue_bundle.gather_issue_bundle(_IssueErrorsAndTruncatedChildrenClient(), "P-MISSING")
+        self.assertIsNone(missing_bundle["issue"])
+        self.assertTrue(any("primary_issue_error:" in g for g in missing_bundle["gaps"]), missing_bundle)
+
+        partial_bundle = issue_bundle.gather_issue_bundle(_IssueErrorsAndTruncatedChildrenClient(), "P-1")
+        self.assertTrue(any("primary_issue_error:" in g for g in partial_bundle["gaps"]), partial_bundle)
+        self.assertTrue(any("children_pagination_incomplete:" in g for g in partial_bundle["gaps"]), partial_bundle)
+        self.assertTrue(any("subtask_issue_error:" in g for g in partial_bundle["gaps"]), partial_bundle)
+
+        rollup_client = MagicMock()
+        rollup_client._status_map_error = None
+        rollup_client.call.side_effect = [
+            [],
+            {"isLast": False, "issues": [{"id": "1", "key": "P-1", "fields": {"summary": "Partial"}}]},
+        ]
+        _, _, rollup_gaps = report_rollup.fetch_paginated_jql(rollup_client, "project = P")
+        self.assertTrue(any("pagination_incomplete:" in g for g in rollup_gaps), rollup_gaps)
+
 
 if __name__ == "__main__":
     unittest.main()
