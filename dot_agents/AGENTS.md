@@ -73,4 +73,4 @@ Persistent behavioral guardrails and universal preferences across repositories.
 | Jira JQL, issue/epic assessment, delivery/aging reports | `jira` |
 | Local Git operations, branching, rebasing, worktrees, conflicts | `git-expert` |
 | GitHub PRs, issues, sub-issues, review threads, Dependabot | `github` |
-| Authoring/auditing skills, agents, commands, rules, hooks, evals | `ai-authoring` |
+| Authoring/auditing skills, agents, commands, rules, hooks, evals | `ai-authoring` (`dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/`) |
