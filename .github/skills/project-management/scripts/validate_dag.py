@@ -35,8 +35,12 @@ DONE_STATES = {"DONE", "CLOSED", "RESOLVED", "COMPLETE", "MERGED", "SHIPPED", "F
 WONT_DO_STATES = {"WONT_DO", "WON'T DO", "NOT_PLANNED", "CLOSED (NOT PLANNED)", "CANCELLED", "CANCELED"}
 
 
-def _norm_status(raw: str | None) -> str:
-    return (raw or "OPEN").strip().upper()
+def _norm_status(raw: object) -> str:
+    if raw is None:
+        return "OPEN"
+    if not isinstance(raw, str):
+        raise ValueError(f"invalid status: {raw!r}")
+    return (raw.strip() or "OPEN").upper()
 
 
 def analyze_dag(tickets: list[dict]) -> dict:
@@ -49,7 +53,7 @@ def analyze_dag(tickets: list[dict]) -> dict:
         if not isinstance(t, dict):
             raise ValueError(f"ticket at index {idx} must be an object")
         raw_id = t.get("id")
-        if raw_id is None or isinstance(raw_id, bool) or (isinstance(raw_id, str) and not raw_id.strip()):
+        if isinstance(raw_id, bool) or not isinstance(raw_id, (str, int)) or (isinstance(raw_id, str) and not raw_id.strip()):
             raise ValueError(f"ticket at index {idx} must be an object with non-empty 'id'")
         tid = str(raw_id)
         if tid in nodes:
@@ -67,7 +71,7 @@ def analyze_dag(tickets: list[dict]) -> dict:
             raise ValueError(f"ticket {tid} depends_on must be a list")
         deps = []
         for d in raw_deps:
-            if d is None or isinstance(d, bool) or (isinstance(d, str) and not d.strip()):
+            if isinstance(d, bool) or not isinstance(d, (str, int)) or (isinstance(d, str) and not d.strip()):
                 raise ValueError(f"ticket {tid} has invalid dependency id: {d!r}")
             deps.append(str(d))
         nodes[tid] = {
@@ -211,7 +215,7 @@ def main(argv=None) -> int:
     try:
         raw_text = args.input.read_text(encoding="utf-8") if args.input else sys.stdin.read()
         data = json.loads(raw_text)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         print(f"error: failed to read input JSON: {exc}", file=sys.stderr)
         return 1
 

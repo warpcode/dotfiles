@@ -6,7 +6,7 @@ Guidelines for service-agnostic three-way progress tracking, code ground-truth v
 
 ## 1. Service-Agnostic Ingestion & Status Normalization
 
-`project-management` tracking is tracker-blind: it consumes issue data from **any** source (GitHub Issues, Jira, Linear, Redmine, CSV/JSON/Markdown dumps) via dedicated adapters (`github`, `jira`) or raw exports, and reconciles it against **Branch / PR Stack Trees**, **Codebase Ground Truth**, and optional `docs/plans/` + `docs/adr/`.
+`project-management` tracking is tracker-blind: it consumes issue data from **any** source (GitHub Issues, Jira, Linear, Redmine, CSV/JSON/Markdown dumps) via dedicated adapters (`github`, `jira-api` / `jira`) or raw exports, and reconciles it against **Branch / PR Stack Trees**, **Codebase Ground Truth**, and optional `docs/plans/` + `docs/adr/`.
 
 | Canonical Field | Synonyms / Common Keys | Target Meaning |
 |---|---|---|
@@ -62,4 +62,4 @@ Audit actively for all **five** distinct violation classes:
 - **Unvalidated Assumptions (`ASM-*`)**: Flag active requirements depending on untested assumptions.
 - **Open Blocking Questions (`Q-*`)**: Block work on requirements with unanswered `Blocking: Yes` questions.
 - **Unmitigated High Risks (`RSK-*`)**: Require an assigned mitigation task for high-impact risks.
-- **Evidence Format**: Populate completed tasks with clickable PR/ticket links (`[PR #142](url)`, `[PROJ-101](url)`) and literal commit SHAs (`Commit \`7fa489b\``), verifying commit existence in VCS history (`git cat-file -e <sha>^{commit}`) and discovering linked work via VCS/tracker adapters (`git-expert`, `github`, `jira`).
+- **Evidence Format**: Populate completed tasks with clickable PR/ticket links (`[PR #142](url)`, `[PROJ-101](url)`) and literal commit SHAs (`Commit \`7fa489b\``), verifying commit existence in VCS history (`git cat-file -e <sha>^{commit}`) and discovering linked work via VCS/tracker adapters (`git-expert`, `github`, `jira-api` / `jira`).

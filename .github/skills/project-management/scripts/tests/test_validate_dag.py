@@ -71,6 +71,11 @@ class TestValidateDag(unittest.TestCase):
             [{"id": "1", "points": True}],
             '[{"id": "1", "points": NaN}]',
             [{"id": "1", "depends_on": "101"}],
+            [{"id": "1", "status": 123}],
+            [{"id": ["1"]}],
+            [{"id": {"a": 1}}],
+            [{"id": 1.5}],
+            [{"id": "1", "depends_on": [1.5]}],
         ]
         with tempfile.TemporaryDirectory() as tmp:
             for idx, payload in enumerate(bad_payloads):
@@ -79,6 +84,12 @@ class TestValidateDag(unittest.TestCase):
                 with patch("sys.stderr", new_callable=io.StringIO):
                     rc = validate_dag.main(["--input", str(p)])
                 self.assertEqual(rc, 1, payload)
+
+            bad_utf8 = Path(tmp) / "bad_bytes.json"
+            bad_utf8.write_bytes(b"\xff\xfe[")
+            with patch("sys.stderr", new_callable=io.StringIO):
+                rc_bytes = validate_dag.main(["--input", str(bad_utf8)])
+            self.assertEqual(rc_bytes, 1)
 
     def test_self_test_passes(self):
         self.assertEqual(validate_dag.main(["--self-test"]), 0)
