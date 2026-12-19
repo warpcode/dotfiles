@@ -27,4 +27,4 @@ Portable single-agent procedure for breaking down specs, RFCs, PRDs, or epics in
 ## 3. Dry-Run Preview & Provision
 
 1. Present a dry-run table (`ID/Key | Type | Title | Parent | Depends On | Points | Target Files | Frontier Status`) and obtain explicit user approval before mutating any external tracker.
-2. Once approved, export/provision via the repository's adapter (`github` for GitHub Issues/Sub-Issues, `jira` for Jira, or `SPEC.md` when using `docs/plans/`).
+2. Once approved, export/provision via the repository's adapter (`github` for GitHub Issues/Sub-Issues, external Jira CLI/export for Jira writes since this repo's Jira skill is strictly read-only inspection/lookup, or `SPEC.md` when using `docs/plans/`).

@@ -16,8 +16,8 @@ Apply the **Rollback Test** to decide whether an artifact belongs in git or in a
 | **Issue-First Repos** | External tracker epic | Authoritative plan of record (`docs/plans/` is optional; durable choices still live in `docs/adr/`) | Tracked directly via epics, sub-issues, and ADRs |
 
 ### Directory Layout & Naming
-- **Technical Plans (`docs/plans/`)**: Prefix `YYYY-MM-DD-<kebab-slug>.md` (2–5 words). Use a folder (`YYYY-MM-DD-<slug>/SPEC.md` + `DECISIONS.md` + `REVISIONS.md`) only when child sub-features or standalone assets exist. Never delete finished plans; mark status `Draft`, `Active`, `Done`, `Abandoned`, or `Superseded` in `docs/plans/README.md`.
-- **Architecture Decisions (`docs/adr/`)**: Sequential 4-digit zero-padded `NNNN-<slug>.md` (outlives feature plans). Indexed in `docs/adr/README.md`.
+- **Technical Plans (`docs/plans/`)**: Prefix `YYYY-MM-DD-<kebab-slug>.md` (2–5 words). Use a folder (`YYYY-MM-DD-<slug>/SPEC.md` + `DECISIONS.md` + `REVISIONS.md`) only when child sub-features or standalone assets exist. Never delete finished plans; mark status `Draft`, `Active`, `Done`, `Abandoned`, or `Superseded` in `docs/plans/README.md` (`| Plan | Status | Summary |`).
+- **Architecture Decisions (`docs/adr/`)**: Sequential 4-digit zero-padded `NNNN-<slug>.md` (outlives feature plans). Indexed in `docs/adr/README.md` (`| ADR | Status | Date | Title |`).
 
 ---
 

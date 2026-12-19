@@ -51,6 +51,35 @@ class TestValidateDag(unittest.TestCase):
         self.assertTrue(any("oversized_ticket" in w for w in res["warnings"]))
         self.assertTrue(any("unknown_dependency" in g for g in res["gaps"]))
 
+    def test_unknown_dependency_alone_fails_and_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "gap.json"
+            p.write_text(json.dumps([
+                {"id": 0, "status": "OPEN", "points": 1.0, "depends_on": ["999"]},
+            ]))
+            with patch("sys.stdout", new_callable=io.StringIO) as out:
+                rc = validate_dag.main(["--input", str(p), "--json"])
+            self.assertEqual(rc, 2)
+            data = json.loads(out.getvalue())
+            self.assertFalse(data["ok"])
+            self.assertEqual(data["ticket_count"], 1)
+            self.assertTrue(any("unknown_dependency" in g for g in data["gaps"]))
+
+    def test_duplicate_id_and_invalid_inputs_exit_one(self):
+        bad_payloads = [
+            [{"id": "1"}, {"id": "1"}],
+            [{"id": "1", "points": True}],
+            '[{"id": "1", "points": NaN}]',
+            [{"id": "1", "depends_on": "101"}],
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            for idx, payload in enumerate(bad_payloads):
+                p = Path(tmp) / f"bad_{idx}.json"
+                p.write_text(payload if isinstance(payload, str) else json.dumps(payload))
+                with patch("sys.stderr", new_callable=io.StringIO):
+                    rc = validate_dag.main(["--input", str(p)])
+                self.assertEqual(rc, 1, payload)
+
     def test_self_test_passes(self):
         self.assertEqual(validate_dag.main(["--self-test"]), 0)
 

@@ -16,8 +16,8 @@ Input JSON schema (file via --input or stdin):
 
 Exit codes:
   0  DAG is acyclic and all dependency references are valid
-  1  Invalid arguments, unreadable file, or malformed JSON input
-  2  Cycle detected or active node blocked on Won't-Do / Not-Planned dependency
+  1  Invalid arguments, unreadable file, duplicate ticket ID, or malformed input
+  2  Cycle detected, unknown dependency gap, or active node blocked on Won't-Do / Not-Planned dependency
 
 Usage:
   python3 <skill-dir>/scripts/validate_dag.py --input tickets.json [--json]
@@ -26,6 +26,7 @@ Usage:
 
 import argparse
 import json
+import math
 import sys
 from collections import deque
 from pathlib import Path
@@ -45,23 +46,36 @@ def analyze_dag(tickets: list[dict]) -> dict:
     warnings: list[str] = []
 
     for idx, t in enumerate(tickets):
-        if not isinstance(t, dict) or not t.get("id"):
+        if not isinstance(t, dict):
+            raise ValueError(f"ticket at index {idx} must be an object")
+        raw_id = t.get("id")
+        if raw_id is None or isinstance(raw_id, bool) or (isinstance(raw_id, str) and not raw_id.strip()):
             raise ValueError(f"ticket at index {idx} must be an object with non-empty 'id'")
-        tid = str(t["id"])
+        tid = str(raw_id)
         if tid in nodes:
-            gaps.append(f"duplicate_ticket_id: {tid}")
+            raise ValueError(f"duplicate_ticket_id: {tid}")
         pts = t.get("points")
         if pts is not None:
-            if not isinstance(pts, (int, float)) or pts < 0:
+            if isinstance(pts, bool) or not isinstance(pts, (int, float)) or not math.isfinite(pts) or pts < 0:
                 raise ValueError(f"ticket {tid} has invalid points: {pts!r}")
             if pts > 3.0:
                 warnings.append(f"oversized_ticket: {tid} is {pts} pt (> 3.0 pt limit)")
+        raw_deps = t.get("depends_on")
+        if raw_deps is None:
+            raw_deps = []
+        if not isinstance(raw_deps, list):
+            raise ValueError(f"ticket {tid} depends_on must be a list")
+        deps = []
+        for d in raw_deps:
+            if d is None or isinstance(d, bool) or (isinstance(d, str) and not d.strip()):
+                raise ValueError(f"ticket {tid} has invalid dependency id: {d!r}")
+            deps.append(str(d))
         nodes[tid] = {
             "id": tid,
             "title": t.get("title") or "",
             "status": _norm_status(t.get("status")),
             "points": float(pts) if pts is not None else 1.0,
-            "depends_on": [str(d) for d in (t.get("depends_on") or [])],
+            "depends_on": deps,
         }
 
     indegree: dict[str, int] = {tid: 0 for tid in nodes}
@@ -145,7 +159,7 @@ def analyze_dag(tickets: list[dict]) -> dict:
                 cur = best_prev[cur]
             critical_path.reverse()
 
-    ok = acyclic and len(wont_do_blockers) == 0
+    ok = acyclic and len(wont_do_blockers) == 0 and len(gaps) == 0
     return {
         "ok": ok,
         "acyclic": acyclic,

@@ -37,6 +37,10 @@ class TestProjectJiraSkills(unittest.TestCase):
 
         skill_md = (pm_dir / "SKILL.md").read_text(encoding="utf-8")
         self.assertRegex(skill_md, r"Branch\s*/\s*PR")
+        reconcile_wf = (pm_dir / "workflows" / "reconcile-progress.md").read_text(encoding="utf-8").lower()
+        tracking_ref = (pm_dir / "references" / "tracking-and-evidence.md").read_text(encoding="utf-8").lower()
+        self.assertIn("sequencing", reconcile_wf)
+        self.assertIn("sequencing", tracking_ref)
 
     def test_shared_criterion_evidence_verification_reference(self) -> None:
         crit_ref = SKILLS_DIR / "project-management" / "references" / "criterion-evidence-verification.md"
