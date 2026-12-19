@@ -82,6 +82,67 @@ class TestRunEvals(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertTrue(any("missing path" in e for e in res["errors"]))
 
+    def test_schema_mode_rejects_traversal_and_non_object_json(self):
+        (self.alpha / "evals" / "evals.json").write_text("[1, 2, 3]", encoding="utf-8")
+        res_non_obj = run_evals.validate_eval_schema(self.alpha)
+        self.assertFalse(res_non_obj["ok"])
+        self.assertTrue(res_non_obj["errors"])
+
+        triggers = [
+            {"query": f"run alpha-skill case {i}", "should_trigger": True, "expected_workflow": "workflows/main.md"}
+            for i in range(5)
+        ] + [
+            {"query": f"unrelated other task {i}", "should_trigger": False, "expected_skill": "other-skill"}
+            for i in range(5)
+        ]
+        for bad_path in ("../other-skill/SKILL.md", "/etc/passwd", "", "."):
+            evals = [
+                {
+                    "id": i,
+                    "name": f"case-{i}",
+                    "workflow": "workflows/main.md",
+                    "prompt": f"Execute alpha-skill task {i}",
+                    "expected_output": "Valid output",
+                    "files": [bad_path] if i == 0 else [],
+                    "assertions": ["Follows workflow"],
+                }
+                for i in range(3)
+            ]
+            (self.alpha / "evals" / "evals.json").write_text(
+                json.dumps({"skill_name": "alpha-skill", "triggers": triggers, "evals": evals}),
+                encoding="utf-8",
+            )
+            res = run_evals.validate_eval_schema(self.alpha)
+            self.assertFalse(res["ok"], bad_path)
+            self.assertTrue(any("invalid or missing path" in e for e in res["errors"]), res)
+
+    def test_aggregate_grade_dir_handles_non_object_json_and_prints_gaps(self):
+        gdir = self.root / "iteration-bad"
+        vdir = gdir / "eval-0-case-0" / "with_skill"
+        vdir.mkdir(parents=True)
+        (vdir / "grading.json").write_text("[]", encoding="utf-8")
+        bench = run_evals.aggregate_grade_dir(gdir, "alpha-skill")
+        self.assertFalse(bench["ok"])
+        self.assertTrue(any("root must be a JSON object" in g for g in bench["gaps"]), bench)
+
+        (vdir / "grading.json").write_text(
+            json.dumps({
+                "run_id": "eval-0-with_skill",
+                "expectations": [{"text": "ok", "passed": True, "evidence": "ok"}],
+            }),
+            encoding="utf-8",
+        )
+        (vdir / "timing.json").write_text('"not-an-object"', encoding="utf-8")
+        import io
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            rc = run_evals.main(["--mode", "tasks", "--grade-dir", str(gdir), str(self.alpha)])
+        self.assertEqual(rc, 1)
+        out = buf.getvalue()
+        self.assertIn("FAIL", out)
+        self.assertIn("gap:", out)
+        self.assertIn("timing.json", out)
+
     def test_triggers_dry_run_loads_all_catalog_skills(self):
         res = run_evals.run_trigger_eval(self.alpha, self.root, runner="dry-run")
         self.assertTrue(res["ok"], res)

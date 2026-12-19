@@ -86,6 +86,7 @@ class TestValidateShFlags(unittest.TestCase):
         res = subprocess.run(
             [VALIDATE_SH, "--changed"],
             cwd=REPO_ROOT,
+            env={**os.environ, "VALIDATE_SH_ACTIVE": "1"},
             capture_output=True,
             text=True,
         )
