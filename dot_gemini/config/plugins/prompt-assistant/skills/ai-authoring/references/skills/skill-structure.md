@@ -65,8 +65,8 @@ Pattern: `<optional-prefix>-<domain>-<task-or-type>` (lowercase, hyphen-separate
 | `git-` / `github-` | Version control & GitHub platform operations | `git-expert`, `github` |
 | `shell-` | Shell scripting, idioms, and environment configuration | `shell-scripting` |
 | `database-` | Schema migration, query optimization, data modeling | *(merged into `code-engineering`)* |
-| `project-` / `task-` / `pm-` | Project planning, PRDs, ADRs, task decomposition, progress tracking | `project-planner`, `project-tracker` |
-| (none) | Standalone tools, products, or converters | `email-classifier`, `jira-api` |
+| `project-` / `task-` / `pm-` | Project planning, PRDs, ADRs, task decomposition, progress tracking | `project-management` |
+| (none) | Standalone tools, products, or converters | `email-classifier`, `jira` |
 
 ### Description Rules
 

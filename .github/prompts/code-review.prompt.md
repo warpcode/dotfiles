@@ -14,7 +14,7 @@ Delegate the review to `code-reviewer` (`.github/agents/code-reviewer.agent.md`)
 - **Pull Request (`#N`, URL, or `<owner>/<repo>#N`)**: Confirm `<owner>/<repo>` explicitly, gather context via `github/scripts/pr_audit_bundle.sh`, and inspect the PR's actual `baseRefName` (supporting mainline, `epic/<id>-<slug>`, and stacked parent branches).
 - **Branch (`<branch>` vs optional `<base>`)**: Compare `origin/<branch>` against the resolved or explicit base (`origin/master`, `origin/main`, or stacked parent).
 - **Local Diff / Commit**: Inspect working-tree `git diff` or the named commit directly without requiring an issue or PR link.
-- **Jira / GitHub Issue (optional)**: Load via `jira-api` (include subtasks/epic context) or `github` as optional enrichment; never halt a diff or branch review for missing tracker links.
+- **Jira / GitHub Issue (optional)**: Load via `jira` (include subtasks/epic context) or `github` as optional enrichment; never halt a diff or branch review for missing tracker links.
 - **No Target Supplied**: Inspect the local `git diff`; if the working tree is clean, ask which commit, branch, or PR to review.
 
 ## Execution Constraints

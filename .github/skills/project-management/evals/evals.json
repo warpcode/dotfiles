@@ -1,0 +1,119 @@
+{
+  "skill_name": "project-management",
+  "triggers": [
+    {
+      "query": "Author a technical design spec RFC with EARS requirements, NFR checklist, and Definition of Ready",
+      "should_trigger": true,
+      "expected_workflow": "workflows/author-spec.md"
+    },
+    {
+      "query": "Write a Product Requirements Document PRD and evaluate change impact against existing goals",
+      "should_trigger": true,
+      "expected_workflow": "workflows/author-spec.md"
+    },
+    {
+      "query": "Create an Architecture Decision Record MADR in docs/adr with P0/P1 forces and a fitness function",
+      "should_trigger": true,
+      "expected_workflow": "workflows/author-adr.md"
+    },
+    {
+      "query": "Supersede ADR-0002 and update the docs/adr/README.md registry",
+      "should_trigger": true,
+      "expected_workflow": "workflows/author-adr.md"
+    },
+    {
+      "query": "Break down this epic into vertical slices under 3 points and validate the dependency DAG",
+      "should_trigger": true,
+      "expected_workflow": "workflows/decompose-epic.md"
+    },
+    {
+      "query": "Audit epic progress by reconciling tracker state, PR stacks, and codebase acceptance criteria",
+      "should_trigger": true,
+      "expected_workflow": "workflows/reconcile-progress.md"
+    },
+    {
+      "query": "Search Jira with JQL for all open bugs assigned to me in project PROJ",
+      "should_trigger": false,
+      "expected_skill": "jira"
+    },
+    {
+      "query": "Review this pull request diff for race conditions, N+1 queries, and missing tests",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    },
+    {
+      "query": "Audit our API endpoints for SSRF, XSS, and SQL injection vulnerabilities",
+      "should_trigger": false,
+      "expected_skill": "code-security-audit"
+    },
+    {
+      "query": "Create a multi-stage Dockerfile and Docker Compose network topology",
+      "should_trigger": false,
+      "expected_skill": "code-infra-docker"
+    },
+    {
+      "query": "Break my personal household chores into 15-minute ADHD Pomodoro steps",
+      "should_trigger": false,
+      "expected_skill": "adhd-advisor"
+    },
+    {
+      "query": "Resolve merge conflicts and rebase my stacked feature branch onto origin/main",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "author-spec-with-ears-and-dor",
+      "workflow": "workflows/author-spec.md",
+      "prompt": "Draft a technical design spec RFC for an offline cache layer using EARS syntax, Goals/Non-Goals, 10-dimension NFRs, and Definition of Ready checks.",
+      "expected_output": "Applies workflows/author-spec.md and templates/tech-spec.md, includes measurable G-*, explicit NG-*, EARS SHALL statements with Given/When/Then criteria, NFRs, and Definition of Ready verification.",
+      "files": [],
+      "assertions": [
+        "Follows workflows/author-spec.md and templates/tech-spec.md or templates/SPEC.md",
+        "Uses EARS syntax (SHALL) with measurable Goals and explicit Non-Goals",
+        "Evaluates the 10-dimension NFR checklist and Definition of Ready"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "author-and-supersede-adr",
+      "workflow": "workflows/author-adr.md",
+      "prompt": "Write ADR-0005 choosing PostgreSQL over SQLite and superseding ADR-0002, with ranked forces and an automated fitness function.",
+      "expected_output": "Follows workflows/author-adr.md and templates/adr.md with P0/P1/P2 ranked forces, >=2 options including Do Nothing, canonical MADR statement, runnable fitness function, and bidirectional Supersedes links.",
+      "files": [],
+      "assertions": [
+        "Uses templates/adr.md and ranks forces under P0, P1, and P2",
+        "Specifies a concrete runnable automated fitness function command",
+        "Includes bidirectional supersession links and updates docs/adr/README.md"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "decompose-epic-and-validate-dag",
+      "workflow": "workflows/decompose-epic.md",
+      "prompt": "Decompose an auth migration epic into <=3 pt vertical slices, wire Depends on edges, validate the DAG with scripts/validate_dag.py, and map to a branch strategy.",
+      "expected_output": "Produces <=3 pt vertical stories with Happy Path and Edge Case Given/When/Then criteria, runs validate_dag.py to prove acyclicity and identify ready frontier and critical path, and selects Trunk/Stacked/Epic-Tree strategy.",
+      "files": [],
+      "assertions": [
+        "Keeps every ticket <= 3.0 pt as a vertical slice with Given/When/Then criteria",
+        "Invokes <skill-dir>/scripts/validate_dag.py to check cycles, ready frontier, and critical path",
+        "Presents a dry-run preview before external tracker provisioning"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "reconcile-three-way-progress",
+      "workflow": "workflows/reconcile-progress.md",
+      "prompt": "Audit an epic where two tickets are marked Done in the tracker, one PR is still open, and one merged function is never called from main. Reconcile progress and classify violations.",
+      "expected_output": "Applies workflows/reconcile-progress.md and criterion-evidence-verification.md, builds a 1:1 criterion matrix classifying Partially visible/Not visible with file:line, flags Premature Closure and Stub/Unwired Code violations, and renders templates/progress-report.md.",
+      "files": [],
+      "assertions": [
+        "Applies three-way reconciliation (Tracker <-> Branch/PR <-> Code) without trusting Done status",
+        "Builds a 1:1 criterion matrix and flags Premature Closure and Stub / Unwired Code",
+        "Audits against all five violation classes and renders templates/progress-report.md"
+      ]
+    }
+  ]
+}

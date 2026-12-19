@@ -69,8 +69,8 @@ Persistent behavioral guardrails and universal preferences across repositories.
 | Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-engineering` |
 | Security audits (OWASP, injection, SSRF, auth, socket exposure) | `code-security-audit` |
 | Dockerfiles, Docker Compose, container topology | `code-infra-docker` |
-| Specs/RFCs/PRDs, ADRs, epic/ticket DAGs, three-way progress tracking | `project-management` *(or `project-planner`, `project-adr`, `project-tickets`, `project-tracker`)* |
-| Jira JQL, issue/epic assessment, delivery/aging reports | `jira` *(or `jira-api`, `jira-issue-assessment`, `jira-reporting`)* |
+| Specs/RFCs/PRDs, ADRs, epic/ticket DAGs, three-way progress tracking | `project-management` |
+| Jira JQL, issue/epic assessment, delivery/aging reports | `jira` |
 | Local Git operations, branching, rebasing, worktrees, conflicts | `git-expert` |
 | GitHub PRs, issues, sub-issues, review threads, Dependabot | `github` |
 | Authoring/auditing skills, agents, commands, rules, hooks, evals | `ai-authoring` |

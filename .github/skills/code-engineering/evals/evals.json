@@ -53,17 +53,17 @@
     {
       "query": "Write an Architecture Decision Record MADR with P0/P1 forces and fitness functions",
       "should_trigger": false,
-      "expected_skill": "project-adr"
+      "expected_skill": "project-management"
     },
     {
       "query": "Break down this epic into <=3 pt vertical slices and validate the dependency DAG",
       "should_trigger": false,
-      "expected_skill": "project-tickets"
+      "expected_skill": "project-management"
     },
     {
       "query": "Search Jira with JQL for all open bugs assigned to me in project PROJ",
       "should_trigger": false,
-      "expected_skill": "jira-api"
+      "expected_skill": "jira"
     },
     {
       "query": "Rebase my stacked PR branch onto the updated upstream branch and fix merge conflicts",
