@@ -168,7 +168,7 @@ def parse_selected_skills(raw_reply: str, valid_names: set[str]) -> list[str]:
             found.append(cleaned)
     if not found:
         for name in sorted(valid_names):
-            if re.search(rf"\b{re.escape(name)}\b", text):
+            if re.search(rf"(?:^|[^a-z0-9-]){re.escape(name)}(?:$|[^a-z0-9-])", text):
                 found.append(name)
     return found
 

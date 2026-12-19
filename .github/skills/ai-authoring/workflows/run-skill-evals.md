@@ -54,7 +54,7 @@ Every skill package maintains `<skill-dir>/evals/evals.json` with:
 
 2. **Metadata-Only Trigger Routing Benchmark**:
    Simulate Tier-1 skill selection using only `name` + `description` from all sibling skills under `--skills-root`:
-   - Generate prompt bundle (dry-run): `python3 <skill-dir>/scripts/run_evals.py --mode triggers <target-skill> --runner dry-run`
+   - Generate prompt bundle (dry-run): `python3 <skill-dir>/scripts/run_evals.py --mode triggers <target-skill> --runner dry-run --out <workspace>/trigger-prompts.json` (or `--json`)
    - Run automated CLI judge (when `agy` or `claude` is available): `python3 <skill-dir>/scripts/run_evals.py --mode triggers <target-skill> --runner agy --min-recall 0.9 --max-fpr 0.1`
    - Or dispatch isolated metadata-only judge subagents with each generated prompt from `--runner dry-run` and score recall (`>= 90%`) and false-positive rate (`<= 10%`).
    - Tune frontmatter `description` from missed positives and false-positive near-misses until thresholds pass.
