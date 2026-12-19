@@ -24,12 +24,9 @@ class TestAgentAndPromptAlignment(unittest.TestCase):
         text = agent_file.read_text(encoding="utf-8")
 
         required_skills = (
-            "coding",
-            "code-tdd",
-            "code-architecture",
-            "code-performance",
+            "AGENTS.md",
+            "code-engineering",
             "code-security-audit",
-            "database-architecture",
             "shell-scripting",
             "git-expert",
             "github",

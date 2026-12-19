@@ -1,0 +1,138 @@
+{
+  "skill_name": "code-engineering",
+  "triggers": [
+    {
+      "query": "Review this branch diff for bugs, premise validity, N+1 queries, and missing tests",
+      "should_trigger": true,
+      "expected_workflow": "workflows/code-review.md"
+    },
+    {
+      "query": "Verify whether this test-only PR actually catches mutations using mutation_check.sh and CI coverage",
+      "should_trigger": true,
+      "expected_workflow": "workflows/code-review.md"
+    },
+    {
+      "query": "Reproduce this off-by-one bug with a failing regression test first using red-green-refactor",
+      "should_trigger": true,
+      "expected_workflow": "workflows/bug-regression.md"
+    },
+    {
+      "query": "Audit our test suite for mock overuse and fragile test smells",
+      "should_trigger": true,
+      "expected_workflow": "workflows/bug-regression.md"
+    },
+    {
+      "query": "Inspect SOLID layer boundaries, complexity smells, and safely delete emptied files",
+      "should_trigger": true,
+      "expected_workflow": "workflows/refactor-and-dead-code.md"
+    },
+    {
+      "query": "Review our OpenAPI contract, routing middleware, and WCAG accessibility compliance",
+      "should_trigger": true,
+      "expected_workflow": "workflows/refactor-and-dead-code.md"
+    },
+    {
+      "query": "Generate a Mermaid ERD for our SQLAlchemy models and review migration foreign-key cascades",
+      "should_trigger": true
+    },
+    {
+      "query": "Reproduce this PR's claimed 3x benchmark speedup against base in isolated worktrees",
+      "should_trigger": true,
+      "expected_workflow": "workflows/benchmark-verification.md"
+    },
+    {
+      "query": "Audit our login endpoint for SQL injection, XSS, CSRF, SSRF, and open listening ports",
+      "should_trigger": false,
+      "expected_skill": "code-security-audit"
+    },
+    {
+      "query": "Optimize our multi-stage Dockerfile and Docker Compose network and volume configuration",
+      "should_trigger": false,
+      "expected_skill": "code-infra-docker"
+    },
+    {
+      "query": "Write an Architecture Decision Record MADR with P0/P1 forces and fitness functions",
+      "should_trigger": false,
+      "expected_skill": "project-adr"
+    },
+    {
+      "query": "Break down this epic into <=3 pt vertical slices and validate the dependency DAG",
+      "should_trigger": false,
+      "expected_skill": "project-tickets"
+    },
+    {
+      "query": "Search Jira with JQL for all open bugs assigned to me in project PROJ",
+      "should_trigger": false,
+      "expected_skill": "jira-api"
+    },
+    {
+      "query": "Rebase my stacked PR branch onto the updated upstream branch and fix merge conflicts",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    },
+    {
+      "query": "Create a draft GitHub pull request and resolve GraphQL review threads",
+      "should_trigger": false,
+      "expected_skill": "github"
+    },
+    {
+      "query": "Humanize this technical blog post and remove AI writing tells",
+      "should_trigger": false,
+      "expected_skill": "natural-writing"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "review-diff-and-verify-ci-coverage",
+      "workflow": "workflows/code-review.md",
+      "prompt": "Review a branch diff containing a new parser test and an N+1 query inside a controller loop, and verify whether CI executes the new test.",
+      "expected_output": "Follows workflows/code-review.md, prioritizes the N+1 correctness/performance bug using review-rubrics.md, runs audit_ci_test_coverage.sh, and formats findings with templates/review-finding.md.",
+      "files": [],
+      "assertions": [
+        "Follows workflows/code-review.md and references/review-rubrics.md",
+        "Uses <skill-dir>/scripts/audit_ci_test_coverage.sh to check CI discovery",
+        "Formats findings using templates/review-finding.md with Severity, Location, Description, Impact, Proposed Solution"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "regression-first-bug-fix",
+      "workflow": "workflows/bug-regression.md",
+      "prompt": "Fix a cache stampede bug where falsy cached values like 0 trigger repeated backend fetches, using TDD regression-first discipline.",
+      "expected_output": "Applies workflows/bug-regression.md (isolate, failing test first, minimal fix with `is not None`, verify green) and avoids test smells.",
+      "files": [],
+      "assertions": [
+        "Follows workflows/bug-regression.md red-green-refactor sequence",
+        "Reproduces the falsy-value bug in a failing test before editing production code",
+        "Checks for test smells against references/test-smells.md"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "dead-code-and-migration-cascade-audit",
+      "workflow": "workflows/refactor-and-dead-code.md",
+      "prompt": "Audit whether an emptied legacy Zsh helper file can be safely deleted and review a new Postgres migration adding ON DELETE CASCADE on a high-traffic table.",
+      "expected_output": "Runs static + dynamic reference discovery per workflows/refactor-and-dead-code.md and flags cascade lock/index risks per references/migration-hygiene.md.",
+      "files": [],
+      "assertions": [
+        "Performs both static and dynamic reference discovery before recommending deletion",
+        "Evaluates ON DELETE CASCADE lock blast radius and child FK indexing per references/migration-hygiene.md",
+        "Emits Keep/Delete verdict with rationale"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "benchmark-head-vs-base-reproduction",
+      "workflow": "workflows/benchmark-verification.md",
+      "prompt": "A PR claims a 4x latency improvement in BenchmarkParseConfig. Verify whether the speedup is real.",
+      "expected_output": "Follows workflows/benchmark-verification.md: checks benchmark is committed, diffs baseline against base, runs head vs base in isolated worktrees, and reports measured table.",
+      "files": [],
+      "assertions": [
+        "Checks that BenchmarkParseConfig is committed to head",
+        "Verifies baseline fidelity against base source (no strawman baseline)",
+        "Runs head vs base benchmarks in isolated worktrees and reports measured results in templates/performance-audit-report.md"
+      ]
+    }
+  ]
+}

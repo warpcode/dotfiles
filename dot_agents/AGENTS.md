@@ -53,3 +53,24 @@ Persistent behavioral guardrails and universal preferences across repositories.
 - **Proposal Scrutiny**: Never assume proposed plans or PR changes are valid or useful without verifying the underlying premise, scope relevance, and source issue requirements.
 - **Sandbox Bypass**: In sandboxed CLI harnesses supporting `BypassSandbox: true`, run `gh` commands, skill script invocations (`~/.gemini/config/skills/`), and isolated worktree operations (`/tmp/wt-*`) with `BypassSandbox: true` from the first attempt.
 - **AI Infrastructure**: Use **Docker Model Runner** (running `llama.cpp`) for local models over `ollama`.
+
+## Universal Engineering & Security Standards
+
+- **Think Before Coding**: State assumptions explicitly before editing; surface ambiguities and tradeoffs instead of guessing silently.
+- **Simplicity & Surgical Diffs**: Implement the minimum code required; avoid unrequested abstractions, speculative configurability, or unrelated style/comment rewrites.
+- **Goal-Driven Verification**: Turn tasks into verifiable checks (reproduce bugs with failing regression tests before fixing; run validation suites after edits).
+- **Baseline Security Hygiene**: Never hardcode secrets or tokens; parameterize database/shell/CLI inputs; treat retrieval/check errors as explicit gaps rather than silent passing defaults.
+- **Skill Eval Gate**: Any creation, merge, or routing change to a skill requires `validate.py --strict-evals` plus trigger and task eval verification before merge.
+
+## Skill Routing Index
+
+| Intent / Task | Skill (`~/.agents/skills/<name>/` or `.github/skills/<name>/`) |
+|---|---|
+| Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-engineering` |
+| Security audits (OWASP, injection, SSRF, auth, socket exposure) | `code-security-audit` |
+| Dockerfiles, Docker Compose, container topology | `code-infra-docker` |
+| Specs/RFCs/PRDs, ADRs, epic/ticket DAGs, three-way progress tracking | `project-management` *(or `project-planner`, `project-adr`, `project-tickets`, `project-tracker`)* |
+| Jira JQL, issue/epic assessment, delivery/aging reports | `jira` *(or `jira-api`, `jira-issue-assessment`, `jira-reporting`)* |
+| Local Git operations, branching, rebasing, worktrees, conflicts | `git-expert` |
+| GitHub PRs, issues, sub-issues, review threads, Dependabot | `github` |
+| Authoring/auditing skills, agents, commands, rules, hooks, evals | `ai-authoring` |

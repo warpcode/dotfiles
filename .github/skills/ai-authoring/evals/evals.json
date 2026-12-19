@@ -37,7 +37,7 @@
     {
       "query": "Review this PR diff for SQL injection and missing unit tests",
       "should_trigger": false,
-      "expected_skill": "code-review"
+      "expected_skill": "code-engineering"
     },
     {
       "query": "Write an ADR with fitness functions for choosing Postgres over SQLite",
