@@ -55,4 +55,7 @@ check_updates() {
 
 check_updates &>/dev/null &
 
+if [[ -x "$hub_dir/antigravity-app" ]]; then
+  exec "$hub_dir/antigravity-app" "$@"
+fi
 exec "$hub_dir/antigravity" "$@"

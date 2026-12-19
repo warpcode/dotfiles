@@ -1,6 +1,6 @@
 # Running Skill Evals
 
-Standard workflow for verifying skill schema compliance, metadata-only trigger routing reliability, and paired task benchmark performance using `<skill-dir>/scripts/run_evals.py`.
+Standard workflow for verifying skill schema compliance, metadata-only trigger routing reliability, and paired task benchmark performance using `<skill-dir>/scripts/evals.py`.
 
 ---
 
@@ -50,22 +50,22 @@ Every skill package maintains `<skill-dir>/evals/evals.json` with:
 1. **Schema & Workflow Coverage Gate**:
    Run both static validators before testing models:
    - `python3 <skill-dir>/scripts/validate.py --strict-evals <target-skill>`
-   - `python3 <skill-dir>/scripts/run_evals.py --mode schema <target-skill>`
+   - `python3 <skill-dir>/scripts/evals.py --mode schema <target-skill>`
 
 2. **Metadata-Only Trigger Routing Benchmark**:
    Simulate Tier-1 skill selection using only `name` + `description` from all sibling skills under `--skills-root`:
-   - Generate prompt bundle (dry-run): `python3 <skill-dir>/scripts/run_evals.py --mode triggers <target-skill> --runner dry-run`
-   - Run automated CLI judge (when `agy` or `claude` is available): `python3 <skill-dir>/scripts/run_evals.py --mode triggers <target-skill> --runner agy --min-recall 0.9 --max-fpr 0.1`
+   - Generate prompt bundle (dry-run): `python3 <skill-dir>/scripts/evals.py --mode triggers <target-skill> --runner dry-run --out <workspace>/trigger-prompts.json` (or `--json`)
+   - Run automated CLI judge (when `agy` or `claude` is available): `python3 <skill-dir>/scripts/evals.py --mode triggers <target-skill> --runner agy --min-recall 0.9 --max-fpr 0.1`
    - Or dispatch isolated metadata-only judge subagents with each generated prompt from `--runner dry-run` and score recall (`>= 90%`) and false-positive rate (`<= 10%`).
    - Tune frontmatter `description` from missed positives and false-positive near-misses until thresholds pass.
 
 3. **Paired Task Runs (`with_skill` vs. Baseline)**:
-   - Generate paired manifests: `python3 <skill-dir>/scripts/run_evals.py --mode tasks <target-skill> --out <workspace>/manifests.json`
+   - Generate paired manifests: `python3 <skill-dir>/scripts/evals.py --mode tasks <target-skill> --out <workspace>/manifests.json`
    - Spawn `with_skill` and baseline (`without_skill` for new skills; `old_skill` snapshot for edits) in the same turn so conditions match.
    - Store graded outputs under `<workspace>/iteration-N/<eval_dir>/<with_skill|without_skill|old_skill>/` (matching each run's `eval_dir` from `manifests.json`):
      - `grading.json`: `{"run_id": "...", "expectations": [{"text": "...", "passed": true, "evidence": "..."}]}`
      - `timing.json` (when token/duration metrics are reported): `{"total_tokens": <int>, "duration_ms": <int>}` (or `"total_duration_seconds": <float>`)
-   - Aggregate benchmark: `python3 <skill-dir>/scripts/run_evals.py --mode tasks <target-skill> --grade-dir <workspace>/iteration-N --out <workspace>/iteration-N/benchmark.json`
+   - Aggregate benchmark: `python3 <skill-dir>/scripts/evals.py --mode tasks <target-skill> --grade-dir <workspace>/iteration-N --out <workspace>/iteration-N/benchmark.json`
 
 4. **Review & Iterate**:
    - Inspect per-case failures, non-discriminating assertions (passing identically without the skill), and token/time regressions.

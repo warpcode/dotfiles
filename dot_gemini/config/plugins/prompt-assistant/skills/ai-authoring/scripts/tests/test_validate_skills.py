@@ -616,6 +616,37 @@ class TestWorkflowsAndEvals(unittest.TestCase):
         res_run = dict((c, s) for c, s, _ in validate.validate_skill(self.skill, strict_evals=True, skip_tests=False))
         self.assertEqual(res_run["scripts-compile"], "FAIL")
 
+    def test_rejects_unsafe_boolean_or_duplicate_eval_ids(self):
+        (self.skill / "evals").mkdir()
+        triggers = [
+            {"query": f"q{i}", "should_trigger": True, "expected_workflow": "workflows/review.md"}
+            for i in range(5)
+        ] + [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+        for bad_ids in (
+            [True, 1, 2],
+            ["../escape", "1", "2"],
+            ["a/b", "1", "2"],
+            ["bad id", "1", "2"],
+            ["dup", "dup", "3"],
+        ):
+            evals = [
+                {
+                    "id": bad_ids[i],
+                    "name": f"c{i}",
+                    "workflow": "workflows/review.md",
+                    "prompt": "do",
+                    "expected_output": "done",
+                    "assertions": ["ok"],
+                }
+                for i in range(3)
+            ]
+            (self.skill / "evals" / "evals.json").write_text(
+                json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+                encoding="utf-8",
+            )
+            statuses = {c: s for c, s, _ in validate.validate_skill(self.skill, strict_evals=True)}
+            self.assertEqual(statuses["evals-valid"], "FAIL", bad_ids)
+
 
 if __name__ == "__main__":
     unittest.main()

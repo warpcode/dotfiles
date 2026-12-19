@@ -34,7 +34,7 @@ For **tool-backed skills** that wrap CLIs or APIs:
 3. **Author bundled scripts (when tool-backed)**: Follow `skills/script-standards.md`, `skills/cli-integration/cli-to-skill.md`, and `skills/cli-integration/script-patterns.md`.
 4. **Validate, eval & audit**:
    - Structure, syntax, and evals: `python3 <skill-dir>/scripts/validate.py --strict-evals <skill-directory>`
-   - Eval schema, trigger routing & benchmarks: `python3 <skill-dir>/scripts/run_evals.py --mode schema|triggers|tasks <skill-directory>` and `@workflows/run-skill-evals.md`
+   - Eval schema, trigger routing & benchmarks: `python3 <skill-dir>/scripts/evals.py --mode schema|triggers|tasks <skill-directory>` and `@workflows/run-skill-evals.md`
    - Empirical script usage (default 200 sessions): `python3 <skill-dir>/scripts/validate.py --audit-script-usage <skill-directory>`
    - Audit checklist: `skills/audit-workflow.md`.
 
@@ -53,7 +53,7 @@ For **tool-backed skills** that wrap CLIs or APIs:
 
 Every created or edited skill package must satisfy:
 1. `python3 <skill-dir>/scripts/validate.py --strict-evals <skill-path>` passes with zero `FAIL`s and zero unintended `WARN`s.
-2. `evals/evals.json` includes `>= 3` task evals with concrete `assertions`, `>= 5` positive and `>= 5` negative `triggers`, and 100% coverage of every `workflows/*.md` file, verified via `run_evals.py`.
+2. `evals/evals.json` includes `>= 3` task evals with concrete `assertions`, `>= 5` positive and `>= 5` negative `triggers`, and 100% coverage of every `workflows/*.md` file, verified via `evals.py`.
 3. `SKILL.md` stays strictly under 500 lines (routing hubs target <120 lines), with `description` under 1024 characters.
 4. No subagent JSON orchestration, dated session war stories, shell loops, `jq` chains, or inline `python3 -c` in `SKILL.md`.
 5. Tool-backed skills expose report-only-by-default scripts that compile (`py_compile` / `bash -n`) and have been executed at least once.
