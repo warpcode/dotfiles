@@ -45,14 +45,14 @@ def flatten_adf(node):
 
 def process_issue(issue, requested_expands, full_issue=False, status_map=None):
     """Replicates the ISSUE_PROCESSOR_JQ logic for a single issue and adds statistical metrics."""
-    fields = issue.get("fields", {})
+    fields = issue.get("fields") or {}
 
     # Extract comments
-    comment_data = fields.get("comment", {})
+    comment_data = fields.get("comment") or {}
     comments = []
-    for c in comment_data.get("comments", []):
+    for c in (comment_data.get("comments") or []):
         comments.append({
-            "author": c.get("author", {}).get("displayName"),
+            "author": (c.get("author") or {}).get("displayName"),
             "created": c.get("created"),
             "updated": c.get("updated"),
             "body": flatten_adf(c.get("body")).rstrip("\n")
@@ -69,7 +69,7 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
         "id": issue.get("id"),
         "key": issue.get("key"),
         "parent": parent_key,
-        "type": fields.get("issuetype", {}).get("name"),
+        "type": (fields.get("issuetype") or {}).get("name"),
         "summary": fields.get("summary"),
         "description": flatten_adf(fields.get("description")).rstrip("\n"),
         "comment": {
@@ -77,10 +77,10 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
             "comments": comments
         },
         "assignee": assignee_name,
-        "status": fields.get("status", {}).get("name"),
-        "priority": fields.get("priority", {}).get("name"),
-        "labels": fields.get("labels", []),
-        "components": [comp.get("name") for comp in fields.get("components", [])],
+        "status": (fields.get("status") or {}).get("name"),
+        "priority": (fields.get("priority") or {}).get("name"),
+        "labels": fields.get("labels") or [],
+        "components": [comp.get("name") for comp in (fields.get("components") or []) if isinstance(comp, dict)],
         "created": fields.get("created"),
         "updated": fields.get("updated")
     }
@@ -96,9 +96,10 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
             val = issue[expand_key]
             if expand_key == "changelog":
                 processed_histories = []
-                for h in val.get("histories", []):
+                val = val or {}
+                for h in (val.get("histories") or []):
                     items = []
-                    for item in h.get("items", []):
+                    for item in (h.get("items") or []):
                         items.append({
                             "field": item.get("field"),
                             "fieldId": item.get("fieldId"),
@@ -107,10 +108,11 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
                             "to": item.get("to"),
                             "toString": item.get("toString")
                         })
+                    author_obj = h.get("author") or {}
                     processed_histories.append({
                         "id": h.get("id"),
-                        "author": h.get("author", {}).get("displayName"),
-                        "author_id": h.get("author", {}).get("accountId"),
+                        "author": author_obj.get("displayName"),
+                        "author_id": author_obj.get("accountId"),
                         "created": h.get("created"),
                         "items": items
                     })
@@ -120,8 +122,8 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
                     {
                         "transitionId": t.get("id"),
                         "transitionname": t.get("name"),
-                        "statusId": t.get("to", {}).get("id"),
-                        "statusName": t.get("to", {}).get("name"),
+                        "statusId": (t.get("to") or {}).get("id"),
+                        "statusName": (t.get("to") or {}).get("name"),
                         "hasScreen": t.get("hasScreen"),
                         "isGlobal": t.get("isGlobal"),
                         "isInitial": t.get("isInitial"),
@@ -129,7 +131,7 @@ def process_issue(issue, requested_expands, full_issue=False, status_map=None):
                         "isConditional": t.get("isConditional"),
                         "isLooped": t.get("isLooped")
                     }
-                    for t in val
+                    for t in (val or [])
                 ]
             else:
                 result[expand_key] = val

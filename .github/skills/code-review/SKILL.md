@@ -25,7 +25,7 @@ Knowledge centre for reviewing code changes across local working trees, branch c
 
 Tracker and PR context is optional enrichment, never a gate before reviewing:
 
-- **Jira Issue** (optional): Load via `jira-api` (if epic, include tasks/subtasks).
+- **Jira Issue** (optional): Load via `jira` (issue assessment workflow; if epic, include tasks/subtasks).
 - **GitHub Issue** (optional): Load via `github` (issues reference) and verify a linked PR exists (`closingIssuesReferences`).
 - **Pull Request**: Gather a full snapshot via `github/scripts/pr_audit_bundle.sh`.
 - **Branch**: Compare `origin/<branch>` against `origin/<baseRefName>` (never hardcode `master`/`main` if an explicit base exists).

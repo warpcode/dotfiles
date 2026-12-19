@@ -16,6 +16,7 @@ driven by a skill's bundled script.
 | Project/feature planning, RFC/SPEC & ADR schemas | `project-planner`, `project-adr` |
 | Ticket decomposition, epics, dependency DAGs | `project-tickets` |
 | Progress and ground-truth reconciliation | `project-tracker` |
+| Jira queries, issue assessment, and reports | `jira` |
 | Post-session skill/instruction improvement | `ai-conversation-review` |
 
 For interactive plan stress-testing and Socratic refinement, use the `project-architect` agent (`.github/agents/project-architect.agent.md`).
