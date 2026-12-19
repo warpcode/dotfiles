@@ -1,6 +1,6 @@
 # prompt-assistant
 
-Antigravity plugin providing an isolated `prompt-assistant` agent and bundled prompt-engineering skills.
+Antigravity plugin providing an isolated `prompt-assistant` agent and the bundled `ai-authoring` Knowledge Centre.
 
 ## Contents
 
@@ -11,8 +11,8 @@ Antigravity plugin providing an isolated `prompt-assistant` agent and bundled pr
   - `commandExecutionPolicy: sandbox`
   - `excludeDefaultComponents: true`
   - `inheritMcp: false` and `inheritCustomizations: false` (no inherited MCP servers or external customizations)
-  - Explicit `tools` allowlist and relative `skills` reference to `../skills/prompt-engineering`
-- `skills/prompt-engineering/SKILL.md` — Bundled prompt design, audit, and tightening workflow.
+  - Explicit `tools` allowlist and relative `skills` reference to `../skills/ai-authoring`
+- `skills/ai-authoring/SKILL.md` — Unified authoring hub and validator suite for prompts, skills, agents, commands, rules, and hooks.
 
 ## Adding More Plugin Skills
 

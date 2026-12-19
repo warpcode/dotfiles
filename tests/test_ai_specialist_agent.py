@@ -7,7 +7,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AGENT_PATH = REPO_ROOT / ".github" / "agents" / "ai-specialist.agent.md"
-AI_AUTHORING_SCRIPTS = REPO_ROOT / ".github" / "skills" / "ai-authoring" / "scripts"
+AI_AUTHORING_SCRIPTS = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts"
 
 if str(AI_AUTHORING_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(AI_AUTHORING_SCRIPTS))
@@ -37,18 +37,23 @@ class TestAiSpecialistAgent(unittest.TestCase):
 
     def test_referenced_repo_paths_exist(self) -> None:
         text = AGENT_PATH.read_text(encoding="utf-8")
-        # Every explicit .github/skills/... path cited in backticks must exist on origin/master
+        # Every explicit skill path cited in backticks must exist on disk
         cited_paths = sorted(
-            set(re.findall(r"(\.github/skills/[A-Za-z0-9_./-]+\.(?:md|py|sh|json))", text))
+            set(
+                re.findall(
+                    r"((?:\.github/skills|dot_gemini/config/plugins/prompt-assistant/skills)/[A-Za-z0-9_./-]+\.(?:md|py|sh|json))",
+                    text,
+                )
+            )
         )
-        self.assertGreater(len(cited_paths), 0, "Expected explicit .github/skills/... citations")
+        self.assertGreater(len(cited_paths), 0, "Expected explicit skill path citations")
         for rel in cited_paths:
             full = REPO_ROOT / rel
             self.assertTrue(full.exists(), f"Cited path does not exist: {rel}")
 
         # Verify relative references under ai-authoring/ and ai-conversation-review/ exist
         for rel in re.findall(r"`(references/[A-Za-z0-9_./-]+\.md)`", text):
-            in_authoring = (REPO_ROOT / ".github" / "skills" / "ai-authoring" / rel).is_file()
+            in_authoring = (REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / rel).is_file()
             in_conv = (REPO_ROOT / ".github" / "skills" / "ai-conversation-review" / rel).is_file()
             self.assertTrue(
                 in_authoring or in_conv,
