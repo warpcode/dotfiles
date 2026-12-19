@@ -24,6 +24,43 @@
 
 set -euo pipefail
 
+_SELF_TEST_TMP=""
+cleanup_self_test() {
+  if [[ -n "${_SELF_TEST_TMP}" && -d "${_SELF_TEST_TMP}" ]]; then
+    rm -rf "${_SELF_TEST_TMP}"
+  fi
+}
+
+run_self_test() {
+  local script_path out cmd
+  script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  if [[ -z "${BASH_VERSINFO[0]:-}" || "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+    echo "self-test : FAIL (bash >= 4 required)" >&2
+    exit 1
+  fi
+  for cmd in git grep sed; do
+    command -v "$cmd" >/dev/null 2>&1 || { echo "self-test : FAIL (missing $cmd)" >&2; exit 1; }
+  done
+  _SELF_TEST_TMP="$(mktemp -d)"
+  trap cleanup_self_test EXIT
+  (
+    cd "$_SELF_TEST_TMP"
+    git init -q
+    mkdir -p .github/workflows tests
+    printf 'name: ci\njobs:\n  test:\n    steps:\n      - run: python3 tests/test_sample.py\n' > .github/workflows/ci.yml
+    printf 'import unittest\n' > tests/test_sample.py
+    git add .github/workflows/ci.yml tests/test_sample.py
+    git -c user.name="Self Test" -c user.email="selftest@example.com" commit -q -m "init"
+    out="$(bash "$script_path" --local)"
+    [[ "$out" == *"tests/test_sample.py"* && "$out" == *".github/workflows/ci.yml"* ]] || {
+      echo "self-test : FAIL (unexpected output)" >&2
+      exit 1
+    }
+  )
+  echo "self-test : PASS"
+  exit 0
+}
+
 repo=""
 ref=""
 local_mode=0
@@ -34,11 +71,8 @@ while [[ $# -gt 0 ]]; do
     --repo)  repo="${2:-}"; shift 2 ;;
     --ref)   ref="${2:-}"; shift 2 ;;
     --local) local_mode=1; shift ;;
-    --self-test)
-      echo "self-test : PASS"
-      exit 0
-      ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --self-test) run_self_test ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --)      shift; paths+=("$@"); break ;;
     -*)      echo "error: unknown option $1" >&2; exit 1 ;;
     *)       paths+=("$1"); shift ;;

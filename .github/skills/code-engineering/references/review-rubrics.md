@@ -25,4 +25,4 @@ Evaluate changes systematically in descending priority order:
 
 - **Premise validity, supersession, optional issue ACs & diff integrity**: `references/premise-and-diff-scrutiny.md`
 - **Test-only diffs, mutation verification & CI discovery auditing**: `references/test-and-mutation-verification.md`
-- **Benchmark baseline & performance-claim reproduction**: `code-performance/references/benchmark-verification.md`
+- **Benchmark baseline & performance-claim reproduction**: `@workflows/benchmark-verification.md`

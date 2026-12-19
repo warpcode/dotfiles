@@ -203,6 +203,16 @@ class CiCoverageTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("(working tree)", res.stdout)
 
+    def test_help_omits_set_euo_and_self_test_runs_real_check(self):
+        res_help, _ = self.run_script("--help")
+        self.assertEqual(res_help.returncode, 0, res_help.stderr)
+        self.assertNotIn("set -euo pipefail", res_help.stdout)
+        self.assertIn("Exit codes:", res_help.stdout)
+
+        res_self, _ = self.run_script("--self-test")
+        self.assertEqual(res_self.returncode, 0, res_self.stderr)
+        self.assertIn("self-test : PASS", res_self.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
