@@ -513,6 +513,109 @@ class TestWorkflowsAndEvals(unittest.TestCase):
         self.assertEqual(statuses["resources-exist"], "PASS")
         self.assertEqual(statuses["evals-valid"], "PASS")
 
+    def test_nested_workflows_require_eval_and_trigger_coverage(self):
+        sub_wf = self.skill / "workflows" / "sub" / "step.md"
+        sub_wf.parent.mkdir(parents=True)
+        sub_wf.write_text("# Sub step\n", encoding="utf-8")
+        (self.skill / "SKILL.md").write_text(
+            "---\n"
+            "name: wf-eval-skill\n"
+            "description: >\n"
+            "  Workflow skill. Use when running workflow eval tests.\n"
+            "---\n"
+            "# WF Skill\n"
+            "Follow `@workflows/review.md`, `@workflows/sub/step.md`, and `@references/rules.md`.\n",
+            encoding="utf-8",
+        )
+        (self.skill / "evals").mkdir()
+        triggers = [
+            {"query": f"q{i}", "should_trigger": True, "expected_workflow": "workflows/review.md"}
+            for i in range(5)
+        ] + [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+        evals = [
+            {
+                "id": i,
+                "name": f"c{i}",
+                "workflow": "workflows/review.md",
+                "prompt": "do",
+                "expected_output": "done",
+                "assertions": ["ok"],
+            }
+            for i in range(3)
+        ]
+        (self.skill / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+        results = dict((c, (s, d)) for c, s, d in validate.validate_skill(self.skill, strict_evals=True))
+        self.assertEqual(results["evals-valid"][0], "FAIL")
+        self.assertIn("workflows/sub/step.md", results["evals-valid"][1])
+
+        triggers[0]["expected_workflow"] = "workflows/sub/step.md"
+        evals[0]["workflow"] = "workflows/sub/step.md"
+        (self.skill / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+        statuses = {c: s for c, s, _ in validate.validate_skill(self.skill, strict_evals=True)}
+        self.assertEqual(statuses["evals-valid"], "PASS")
+
+    def test_rejects_non_canonical_or_traversal_workflow_paths(self):
+        (self.skill / "evals").mkdir()
+        for bad_wf in ("SKILL.md", "./workflows/review.md", "../README.md", "/etc/passwd"):
+            triggers = [
+                {"query": f"q{i}", "should_trigger": True, "expected_workflow": bad_wf if i == 0 else "workflows/review.md"}
+                for i in range(5)
+            ] + [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+            evals = [
+                {
+                    "id": i,
+                    "name": f"c{i}",
+                    "workflow": bad_wf if i == 0 else "workflows/review.md",
+                    "prompt": "do",
+                    "expected_output": "done",
+                    "assertions": ["ok"],
+                }
+                for i in range(3)
+            ]
+            (self.skill / "evals" / "evals.json").write_text(
+                json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+                encoding="utf-8",
+            )
+            statuses = {c: s for c, s, _ in validate.validate_skill(self.skill, strict_evals=True)}
+            self.assertEqual(statuses["evals-valid"], "FAIL", bad_wf)
+
+    def test_skip_tests_flag_skips_scripts_tests(self):
+        (self.skill / "scripts" / "tests").mkdir(parents=True)
+        (self.skill / "scripts" / "tests" / "test_fail.py").write_text(
+            "import unittest\nclass F(unittest.TestCase):\n    def test_x(self): self.fail('boom')\n",
+            encoding="utf-8",
+        )
+        (self.skill / "evals").mkdir()
+        triggers = [
+            {"query": f"q{i}", "should_trigger": True, "expected_workflow": "workflows/review.md"}
+            for i in range(5)
+        ] + [{"query": f"n{i}", "should_trigger": False} for i in range(5)]
+        evals = [
+            {
+                "id": i,
+                "name": f"c{i}",
+                "workflow": "workflows/review.md",
+                "prompt": "do",
+                "expected_output": "done",
+                "assertions": ["ok"],
+            }
+            for i in range(3)
+        ]
+        (self.skill / "evals" / "evals.json").write_text(
+            json.dumps({"skill_name": "wf-eval-skill", "triggers": triggers, "evals": evals}),
+            encoding="utf-8",
+        )
+        res_skip = dict((c, s) for c, s, _ in validate.validate_skill(self.skill, strict_evals=True, skip_tests=True))
+        self.assertEqual(res_skip["scripts-compile"], "PASS")
+        res_run = dict((c, s) for c, s, _ in validate.validate_skill(self.skill, strict_evals=True, skip_tests=False))
+        self.assertEqual(res_run["scripts-compile"], "FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()

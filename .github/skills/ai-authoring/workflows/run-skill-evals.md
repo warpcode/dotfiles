@@ -62,7 +62,9 @@ Every skill package maintains `<skill-dir>/evals/evals.json` with:
 3. **Paired Task Runs (`with_skill` vs. Baseline)**:
    - Generate paired manifests: `python3 <skill-dir>/scripts/run_evals.py --mode tasks <target-skill> --out <workspace>/manifests.json`
    - Spawn `with_skill` and baseline (`without_skill` for new skills; `old_skill` snapshot for edits) in the same turn so conditions match.
-   - Grade each output directory into `grading.json` (`{"run_id": "...", "expectations": [{"text": "...", "passed": true, "evidence": "..."}]}`), and record `timing.json` if token/duration metrics are reported.
+   - Store graded outputs under `<workspace>/iteration-N/<eval_dir>/<with_skill|without_skill|old_skill>/` (matching each run's `eval_dir` from `manifests.json`):
+     - `grading.json`: `{"run_id": "...", "expectations": [{"text": "...", "passed": true, "evidence": "..."}]}`
+     - `timing.json` (when token/duration metrics are reported): `{"total_tokens": <int>, "duration_ms": <int>}` (or `"total_duration_seconds": <float>`)
    - Aggregate benchmark: `python3 <skill-dir>/scripts/run_evals.py --mode tasks <target-skill> --grade-dir <workspace>/iteration-N --out <workspace>/iteration-N/benchmark.json`
 
 4. **Review & Iterate**:
