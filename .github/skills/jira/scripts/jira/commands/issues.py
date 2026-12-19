@@ -32,9 +32,9 @@ def cmd_issues(client, args):
         for issue in (response.get("issues") or [])
     ]
     gaps = []
-    is_last = response.get("isLast")
-    if "isLast" not in response:
-        gaps.append("pagination_unknown: Jira response omitted 'isLast'")
+    is_last = response.get("isLast", True)
+    for issue_err in (response.get("issueErrors") or []):
+        gaps.append(f"issue_error: {issue_err}")
     status_err = getattr(client, "_status_map_error", None)
     if status_err:
         gaps.append(f"status_map_error: {status_err}")

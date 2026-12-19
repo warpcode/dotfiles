@@ -170,6 +170,27 @@ class TestJiraFixesAndBundles(unittest.TestCase):
             issues_data = json.loads(issues_out.read_text())
             self.assertEqual(issues_data["issues"][0]["key"], "P-3")
 
+    def test_cmd_issues_non_raw_defaults_is_last_and_surfaces_issue_errors(self):
+        client = MagicMock()
+        client._status_map_error = None
+        client.call.side_effect = [
+            {"issues": [{"id": "1", "key": "P-1", "fields": {"summary": "OK"}}]},
+            {"issues": [{"id": "1", "key": "P-1", "fields": {"summary": "OK"}}], "issueErrors": [{"key": "P-999", "status": 404}]},
+        ]
+        with patch("sys.stdout", new_callable=io.StringIO) as out1:
+            cmd_issues(client, MagicMock(ids=["P-1"], fields=None, expand="", full_issue=False, raw=False, out=None, project=None))
+        data1 = json.loads(out1.getvalue())
+        self.assertIs(data1["isLast"], True)
+        self.assertNotIn("gaps", data1)
+
+        with patch("sys.stdout", new_callable=io.StringIO) as out2:
+            cmd_issues(client, MagicMock(ids=["P-1", "P-999"], fields=None, expand="", full_issue=False, raw=False, out=None, project=None))
+        data2 = json.loads(out2.getvalue())
+        self.assertIs(data2["isLast"], True)
+        self.assertEqual(len(data2["gaps"]), 1)
+        self.assertIn("issue_error:", data2["gaps"][0])
+        self.assertIn("P-999", data2["gaps"][0])
+
     def test_issue_bundle_collects_child_subtasks_chunks_100_and_propagates_api_error_msg(self):
         subtask_refs = [{"key": f"P-{100 + i}"} for i in range(105)]
         bulk_batches = []
