@@ -1,6 +1,6 @@
-import json
 from ..client import JIRA_API_VERSION, get_status_map
 from ..formatters import process_issue
+from ..utils import emit_json
 
 def cmd_issues(client, args):
     fields_list = None
@@ -16,26 +16,40 @@ def cmd_issues(client, args):
         payload["expand"] = requested_expands
 
     endpoint = f"rest/api/{JIRA_API_VERSION}/issue/bulkfetch"
+    out_path = getattr(args, "out", None)
     response = client.call("POST", endpoint, payload)
 
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
 
     status_map = None
     if "changelog" in requested_expands:
         status_map = get_status_map(client, args.project)
 
-    processed_issues = [process_issue(issue, requested_expands, args.full_issue, status_map) for issue in response.get("issues", [])]
+    processed_issues = [
+        process_issue(issue, requested_expands, args.full_issue, status_map)
+        for issue in (response.get("issues") or [])
+    ]
+    gaps = []
+    is_last = response.get("isLast", True)
+    for issue_err in (response.get("issueErrors") or []):
+        gaps.append(f"issue_error: {issue_err}")
+    status_err = getattr(client, "_status_map_error", None)
+    if status_err:
+        gaps.append(f"status_map_error: {status_err}")
+
     output = {
-        "isLast": response.get("isLast", True),
+        "isLast": is_last,
         "resultsOnPage": len(processed_issues),
         "nextPageToken": response.get("nextPageToken"),
-        "issues": processed_issues
+        "issues": processed_issues,
     }
+    if gaps:
+        output["gaps"] = gaps
     # Include any top-level expands present in source
     for expand_key in requested_expands:
         if expand_key in response:
             output[expand_key] = response[expand_key]
 
-    print(json.dumps(output))
+    emit_json(output, out_path)

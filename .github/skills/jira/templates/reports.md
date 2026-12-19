@@ -2,7 +2,7 @@
 
 ## 1. Developer Deep-Dive Report
 **Goal**: Detailed view of a developer's focus, handover, and impediments.
-**Reference**: Jira Reporting skill, Developer Reports recipe.
+**Reference**: `jira` skill, `@workflows/generate-report.md` (Developer Reports recipe).
 
 ### Template
 # Developer Report: [DEVELOPER_NAME] ([PROJECT_KEY] Project)
@@ -96,7 +96,7 @@
 
 ## 8. Epic Overview Report
 **Goal**: High-level status and progress of an Epic.
-**Reference**: Jira Reporting skill, Epic Progress recipe.
+**Reference**: `jira` skill, `@workflows/generate-report.md` (Epic Progress recipe).
 
 ### Template
 # Epic Overview: [EPIC_KEY] - [EPIC_SUMMARY]

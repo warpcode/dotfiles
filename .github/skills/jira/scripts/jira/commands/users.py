@@ -1,7 +1,8 @@
-import json
+from ..utils import emit_json
 
 def cmd_users(client, args):
     endpoint = "rest/api/3/user/search"
+    out_path = getattr(args, "out", None)
     if args.project:
         endpoint = "rest/api/3/user/assignable/search"
 
@@ -16,7 +17,7 @@ def cmd_users(client, args):
     response = client.call("GET", endpoint, query_params=query_params)
 
     if args.raw:
-        print(json.dumps(response))
+        emit_json(response, out_path)
         return
 
     if args.exact and args.query:
@@ -24,7 +25,7 @@ def cmd_users(client, args):
         response = [u for u in response if u.get("displayName", "").lower() == q or u.get("emailAddress", "").lower() == q]
 
     if args.full:
-        print(json.dumps(response))
+        emit_json(response, out_path)
     else:
         result = {u["accountId"]: u["displayName"] for u in response}
-        print(json.dumps(result))
+        emit_json(result, out_path)

@@ -1,5 +1,7 @@
+import json
 import sys
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -150,3 +152,12 @@ def err(msg):
 def die(msg):
     err(msg)
     sys.exit(1)
+
+def emit_json(data, out_path=None):
+    rendered = json.dumps(data)
+    if isinstance(out_path, (str, Path)) and str(out_path):
+        path = Path(out_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rendered + "\n", encoding="utf-8")
+    else:
+        print(rendered)

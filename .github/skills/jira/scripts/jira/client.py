@@ -3,9 +3,13 @@ import json
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
-from .utils import err, die
+from .utils import err
 
 JIRA_API_VERSION = "3"
+
+
+class JiraAPIError(RuntimeError):
+    """Raised when a Jira REST request fails validation, network, or HTTP checks."""
 
 class JiraClient:
     def __init__(self, url, user, token, verbose=False):
@@ -18,7 +22,7 @@ class JiraClient:
 
     def call(self, method, endpoint, payload=None, query_params=None):
         if urlsplit(endpoint).scheme or urlsplit(endpoint).netloc:
-            die("Error: API endpoint must be relative to the configured Jira URL.")
+            raise JiraAPIError("Error: API endpoint must be relative to the configured Jira URL.")
         url = f"{self.url}/{endpoint.lstrip('/')}"
 
         if query_params:
@@ -26,7 +30,7 @@ class JiraClient:
             url = f"{url}?{urlencode(query_params)}"
 
         if self.verbose:
-            err(f"Request: {method} {url}")
+            err(f"Request: {method} /{endpoint.lstrip('/')}")
             if payload:
                 err(f"Payload: {json.dumps(payload)}")
 
@@ -56,9 +60,11 @@ class JiraClient:
                 404: "Not Found (404).",
                 400: "Bad Request (400)."
             }
-            die(error_map.get(status_code, f"Request failed with HTTP {status_code}."))
+            raise JiraAPIError(error_map.get(status_code, f"Request failed with HTTP {status_code}."))
+        except JiraAPIError:
+            raise
         except Exception as e:
-            die(f"Request failed: {str(e)}")
+            raise JiraAPIError(f"Request failed: {str(e)}") from e
 
 def get_status_map(client, project_key=None):
     """Fetch all statuses and their categories to build a mapping."""
@@ -90,8 +96,8 @@ def get_status_map(client, project_key=None):
                         status_map[name] = cat.get("name") if isinstance(cat, dict) else None
             cache[project_key] = status_map
             return status_map.copy()
-        except:
-            pass
+        except Exception as exc:
+            err(f"Warning: project status map lookup failed for {project_key}: {exc}")
 
     # Fallback to global status list
     endpoint = f"rest/api/{JIRA_API_VERSION}/status"
@@ -105,5 +111,10 @@ def get_status_map(client, project_key=None):
                 status_map[name] = cat.get("name") if isinstance(cat, dict) else None
         cache[project_key] = status_map
         return status_map.copy()
-    except:
+    except Exception as exc:
+        err(f"Warning: global status map lookup failed: {exc}")
+        try:
+            client._status_map_error = str(exc)
+        except AttributeError:
+            pass
         return {}
