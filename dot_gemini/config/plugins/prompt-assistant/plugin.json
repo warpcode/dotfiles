@@ -1,0 +1,9 @@
+{
+  "name": "prompt-assistant",
+  "description": "Prompt engineering assistant plugin providing the isolated prompt-assistant agent and bundled prompt-craft skills.",
+  "suggestedPrompts": [
+    "Review and tighten this system prompt for clarity and edge cases",
+    "Help me design a structured prompt with clear output constraints",
+    "Convert these rough requirements into a reusable prompt template"
+  ]
+}
