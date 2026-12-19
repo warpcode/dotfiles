@@ -61,10 +61,10 @@ Pattern: `<optional-prefix>-<domain>-<task-or-type>` (lowercase, hyphen-separate
 | Family Prefix | Domain Scope | Examples |
 |---|---|---|
 | `ai-authoring` | AI artifacts (skills, agents, commands, rules, hooks, prompts) | `ai-authoring` |
-| `code-` | Codebase architecture, quality, testing, security | `code-tdd`, `code-architecture`, `code-security-audit` |
+| `code-` | Codebase engineering, architecture, database, TDD, perf, security | `code-engineering`, `code-security-audit`, `code-infra-docker` |
 | `git-` / `github-` | Version control & GitHub platform operations | `git-expert`, `github` |
 | `shell-` | Shell scripting, idioms, and environment configuration | `shell-scripting` |
-| `database-` | Schema migration, query optimization, data modeling | `database-architecture` |
+| `database-` | Schema migration, query optimization, data modeling | *(merged into `code-engineering`)* |
 | `project-` / `task-` / `pm-` | Project planning, PRDs, ADRs, task decomposition, progress tracking | `project-management` |
 | (none) | Standalone tools, products, or converters | `email-classifier`, `jira` |
 

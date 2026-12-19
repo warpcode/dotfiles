@@ -39,7 +39,7 @@
     {
       "query": "Review this pull request diff for race conditions, N+1 queries, and missing tests",
       "should_trigger": false,
-      "expected_skill": "code-review"
+      "expected_skill": "code-engineering"
     },
     {
       "query": "Audit our API endpoints for SSRF, XSS, and SQL injection vulnerabilities",

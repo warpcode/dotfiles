@@ -50,10 +50,8 @@ class TestCodeReviewerAgentAndPrompt(unittest.TestCase):
 
         for skill in (
             "github",
-            "code-review",
+            "code-engineering",
             "code-security-audit",
-            "code-architecture",
-            "code-performance",
             "git-expert",
         ):
             self.assertIn(skill, text, f"Missing knowledge centre '{skill}' in {AGENT_PATH}")
@@ -68,8 +66,8 @@ class TestCodeReviewerAgentAndPrompt(unittest.TestCase):
             "github/scripts/submit_review.sh",
             "git-expert/scripts/audit_repo_branches.py",
             "git-expert/scripts/branch_base_check.sh",
-            "code-review/scripts/mutation_check.sh",
-            "code-review/scripts/audit_ci_test_coverage.sh",
+            "code-engineering/scripts/mutation_check.sh",
+            "code-engineering/scripts/audit_ci_test_coverage.sh",
         ):
             self.assertIn(script, text, f"Missing script reference '{script}' in {AGENT_PATH}")
             self.assertTrue(

@@ -47,7 +47,7 @@
     {
       "query": "Review this local git diff for N+1 queries and missing unit tests",
       "should_trigger": false,
-      "expected_skill": "code-review"
+      "expected_skill": "code-engineering"
     },
     {
       "query": "Run a security audit for SSRF and SQL injection on our API handlers",

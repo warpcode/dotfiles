@@ -72,8 +72,7 @@ class TestProjectJiraSkills(unittest.TestCase):
         text = agent_file.read_text(encoding="utf-8")
         for skill_name in (
             "project-management",
-            "code-architecture",
-            "database-architecture",
+            "code-engineering",
             "github",
             "jira",
         ):
