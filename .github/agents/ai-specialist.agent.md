@@ -84,7 +84,7 @@ When authoring or diagnosing scheduled maintenance prompts (`Bolt`, `Sentinel`, 
 
 Before concluding any creation, audit, or refactoring task, run the applicable validators under `dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/` and the repository check:
 
-1. **Skill packages**: `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate.py --strict-evals <skill-dir>` and `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/run_evals.py --mode schema <skill-dir>` (plus `--mode triggers` / `--mode tasks` when modifying skill routing or workflows)
+1. **Skill packages**: `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate.py --strict-evals <skill-dir>` and `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/evals.py --mode schema <skill-dir>` (plus `--mode triggers` / `--mode tasks` when modifying skill routing or workflows)
 2. **Agents (cross-platform)**: `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate_agents.py <agent-path>`
 3. **Agents (Antigravity strict)**: `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate_antigravity.py <agent-path>`
 4. **Commands**: `python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate_commands.py <command-path>`
