@@ -273,7 +273,7 @@ compile_python() {
             python3 -m compileall -q $target_files
         fi
     else
-        python3 -m compileall -q .github/skills tests dot_agents
+        python3 -m compileall -q .github/skills dot_gemini/config/plugins tests dot_agents
     fi
 }
 
@@ -328,7 +328,7 @@ run_skill_tests() {
     local failed=0
     local scripts_dir
 
-    for scripts_dir in .github/skills/*/scripts; do
+    for scripts_dir in .github/skills/*/scripts dot_gemini/config/plugins/*/skills/*/scripts; do
         [ -d "$scripts_dir" ] || continue
 
         if [ "$CHANGED" -eq 1 ]; then
@@ -427,7 +427,7 @@ validate_skills() {
     local d skill_dir
 
     if [ "$CHANGED" -eq 1 ]; then
-        for d in .github/skills/*; do
+        for d in .github/skills/* dot_gemini/config/plugins/*/skills/*; do
             [ -f "$d/SKILL.md" ] || continue
             skill_dir="${d#./}"
             while IFS= read -r f; do
@@ -442,16 +442,16 @@ validate_skills() {
             return 0
         fi
     else
-        for d in .github/skills/*; do
+        for d in .github/skills/* dot_gemini/config/plugins/*/skills/*; do
             [ -f "$d/SKILL.md" ] || continue
             targets+=("$d")
         done
     fi
 
-    python3 .github/skills/ai-authoring/scripts/validate.py --skip-tests "${targets[@]}"
+    python3 dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate.py --skip-tests "${targets[@]}"
 }
 
-if [ "$FAST" -eq 0 ] && [ "$LINT_ONLY" -eq 0 ] && [ -f .github/skills/ai-authoring/scripts/validate.py ]; then
+if [ "$FAST" -eq 0 ] && [ "$LINT_ONLY" -eq 0 ] && [ -f dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/scripts/validate.py ]; then
     run "skill-packages" validate_skills
 fi
 

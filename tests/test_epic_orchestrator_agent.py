@@ -8,7 +8,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = REPO_ROOT / ".github" / "agents"
-AUTHORING_SCRIPTS = REPO_ROOT / ".github" / "skills" / "ai-authoring" / "scripts"
+AUTHORING_SCRIPTS = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts"
 AGENT_FILE = AGENTS_DIR / "epic-orchestrator.agent.md"
 
 

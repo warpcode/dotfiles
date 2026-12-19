@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-run_evals.py
+evals.py
 
 Deterministic skill evaluation harness supporting schema verification,
 metadata-only trigger routing evaluation, and paired task benchmark aggregation.
@@ -24,10 +24,10 @@ Modes:
             <variant> is one of with_skill, without_skill, or old_skill.
 
 Usage:
-  python3 <skill-dir>/scripts/run_evals.py --mode schema <skill-dir> [...]
-  python3 <skill-dir>/scripts/run_evals.py --mode triggers <skill-dir> [--runner dry-run|agy|claude] [--out <file>]
-  python3 <skill-dir>/scripts/run_evals.py --mode tasks <skill-dir> [--grade-dir <dir>] [--out <path>]
-  python3 <skill-dir>/scripts/run_evals.py --self-test
+  python3 <skill-dir>/scripts/evals.py --mode schema <skill-dir> [...]
+  python3 <skill-dir>/scripts/evals.py --mode triggers <skill-dir> [--runner dry-run|agy|claude] [--out <file>]
+  python3 <skill-dir>/scripts/evals.py --mode tasks <skill-dir> [--grade-dir <dir>] [--out <path>]
+  python3 <skill-dir>/scripts/evals.py --self-test
 """
 
 import argparse
