@@ -36,33 +36,32 @@ class TestAgentAndPromptAlignment(unittest.TestCase):
             (PROMPTS_DIR / "project-lifecycle.prompt.md").exists(),
             "Obsolete project-lifecycle.prompt.md should not exist",
         )
+        self.assertFalse(
+            (PROMPTS_DIR / "code-review.prompt.md").exists(),
+            "Legacy code-review.prompt.md should not exist (replaced by .github/skills/code-review/)",
+        )
 
         if str(AI_AUTHORING_SCRIPTS) not in sys.path:
             sys.path.insert(0, str(AI_AUTHORING_SCRIPTS))
         import validate_commands
 
-        for name in ("code-review.prompt.md", "commit.prompt.md"):
-            prompt_file = PROMPTS_DIR / name
-            self.assertTrue(prompt_file.is_file(), f"Missing {prompt_file}")
+        prompt_files = sorted(PROMPTS_DIR.glob("*.prompt.md"))
+        self.assertGreater(len(prompt_files), 0, "Expected at least one prompt file")
+
+        for prompt_file in prompt_files:
             meta, _body = validate_commands.split_command_file(prompt_file)
             self.assertNotIn(
                 meta.get("agent"),
                 DELETED_AGENTS,
-                f"Deleted agent binding in {name}: {meta.get('agent')}",
+                f"Deleted agent binding in {prompt_file.name}: {meta.get('agent')}",
             )
             text = prompt_file.read_text(encoding="utf-8")
             for agent in DELETED_AGENTS:
                 self.assertNotIn(
                     f"{agent}.agent.md",
                     text,
-                    f"Deleted agent filename referenced in {name}: {agent}.agent.md",
+                    f"Deleted agent filename referenced in {prompt_file.name}: {agent}.agent.md",
                 )
-
-        review_text = (PROMPTS_DIR / "code-review.prompt.md").read_text(encoding="utf-8")
-        for stale in ("github-pr-review", "github-cli", "github-pr"):
-            self.assertNotIn(stale, review_text, f"Stale skill reference '{stale}' in code-review.prompt.md")
-        for required in ("code-engineering", "github", "git-expert", "code-security-audit", "baseRefName"):
-            self.assertIn(required, review_text, f"Missing '{required}' in code-review.prompt.md")
 
         commit_text = (PROMPTS_DIR / "commit.prompt.md").read_text(encoding="utf-8")
         self.assertIn("git-expert", commit_text, "Missing 'git-expert' in commit.prompt.md")

@@ -6,11 +6,11 @@ model: Auto (copilot)
 tools: [execute, read, edit, search, agent]
 ---
 
-Prepare and commit changes applying `git-expert` rules in `.github/skills/git-expert/references/commit-conventions.md`:
+Prepare and commit changes applying `git-expert` rules in `dot_gemini/config/plugins/software-development/skills/git-expert/references/commit-conventions.md`:
 
 1. **Determine what to commit** — Inspect the repository state (`git status --porcelain`). If the user named specific files, use those. Otherwise, if the user gave no direction and there are staged changes, use staged changes only. Otherwise use unstaged changes. If there is nothing to commit, halt and inform the user.
 
-2. **Review the changes** — Triage staged changes with `.github/skills/git-expert/scripts/git-diff-triage.py --threshold=40 -- --staged` (or inspect diffs directly for unstaged files). Note any filename or secret-hygiene issues.
+2. **Review the changes** — Triage staged changes with `dot_gemini/config/plugins/software-development/skills/git-expert/scripts/git-diff-triage.py --threshold=40 -- --staged` (or inspect diffs directly for unstaged files). Note any filename or secret-hygiene issues.
 
 3. **Generate the commit message** — Write a Conventional Commit message following `git-expert/references/commit-conventions.md` (imperative mood, subject under 50 chars, body lines under 72 chars) that accurately summarises the changes. Never invent details not present in the diff.
 
