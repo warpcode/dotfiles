@@ -5,6 +5,7 @@ description: >
   writing or reviewing routine/difficult emails, formal letters,
   witness/HR/public/press statements, complaints, resignations, decision
   memos, briefs, proposals, business cases, reports, or notices.
+disable-slash-command: true
 ---
 
 # Document Authoring Knowledge Centre

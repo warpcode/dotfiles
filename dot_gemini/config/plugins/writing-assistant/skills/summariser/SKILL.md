@@ -5,6 +5,7 @@ description: >
   context into five strict modes: executive, action, technical, incident, or
   distill. Use when asked to "summarise", "summarize", "TL;DR", "distill
   context", "extract action items", or recap post-mortems.
+disable-slash-command: true
 ---
 
 # Summariser
