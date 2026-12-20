@@ -66,11 +66,13 @@ Persistent behavioral guardrails and universal preferences across repositories.
 
 | Intent / Task | Skill (`~/.agents/skills/<name>/` or `.github/skills/<name>/`) |
 |---|---|
-| Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-engineering` |
-| Security audits (OWASP, injection, SSRF, auth, socket exposure) | `code-security-audit` |
-| Dockerfiles, Docker Compose, container topology | `code-infra-docker` |
+| Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-engineering` (`dot_gemini/config/plugins/software-development/skills/code-engineering/`) |
+| Security audits (OWASP, injection, SSRF, auth, socket exposure) | `code-security-audit` (`dot_gemini/config/plugins/software-development/skills/code-security-audit/`) |
+| Dockerfiles, Docker Compose, container topology | `code-infra-docker` (`dot_gemini/config/plugins/software-development/skills/code-infra-docker/`) |
 | Specs/RFCs/PRDs, ADRs, epic/ticket DAGs, three-way progress tracking | `project-management` |
 | Jira JQL, issue/epic assessment, delivery/aging reports | `jira` |
-| Local Git operations, branching, rebasing, worktrees, conflicts | `git-expert` |
-| GitHub PRs, issues, sub-issues, review threads, Dependabot | `github` |
+| Local Git operations, branching, rebasing, worktrees, conflicts | `git-expert` (`dot_gemini/config/plugins/software-development/skills/git-expert/`) |
+| GitHub PRs, issues, sub-issues, review threads, Dependabot | `github` (`dot_gemini/config/plugins/software-development/skills/github/`) |
+| Changelogs, SemVer release notes, provenance audits | `changelog` (`dot_gemini/config/plugins/software-development/skills/changelog/`) |
+| Bash/Zsh scripting standards and dotfiles conventions | `shell-scripting` (`dot_gemini/config/plugins/software-development/skills/shell-scripting/`) |
 | Authoring/auditing skills, agents, commands, rules, hooks, evals | `ai-authoring` (`dot_gemini/config/plugins/prompt-assistant/skills/ai-authoring/`) |

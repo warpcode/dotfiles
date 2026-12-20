@@ -9,6 +9,7 @@ description: >
   "unmerged paths", "MERGING/REBASING state", "cherry-pick in progress" — run
   `scripts/merge_state.sh` before reading diffs.
 user-invocable: false
+disable-slash-command: true
 ---
 
 # Git Expert
@@ -37,7 +38,7 @@ upfront.
 
 ## Shared Resources
 
-Run bundled helper scripts relative to this skill's root directory (`<skill-dir>/scripts/...` e.g. `.github/skills/git-expert/scripts/...`) instead of chaining individual `git` calls — each collects a whole procedure in one token-efficient report:
+Run bundled helper scripts relative to this skill's root directory (`<skill-dir>/scripts/...` e.g. `~/.gemini/config/plugins/software-development/skills/git-expert/scripts/...`) instead of chaining individual `git` calls — each collects a whole procedure in one token-efficient report:
 
 | Script | Purpose | Run when |
 |--------|---------|----------|

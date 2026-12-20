@@ -4,6 +4,7 @@ description: >
   Standards, syntax, and idioms for Bash and Zsh scripting: Google Shell
   Style Guide, robust quoting/arrays, traps, setopts, and dotfiles conventions.
   Use when writing, refactoring, or reviewing shell scripts.
+disable-slash-command: true
 ---
 
 # Shell Scripting Style Guide

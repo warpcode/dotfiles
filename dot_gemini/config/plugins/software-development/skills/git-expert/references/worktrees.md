@@ -59,7 +59,7 @@ If `git worktree add` fails with a sandbox permission error, report the block or
 
 ## Bundled Scripts
 
-Run bundled helper scripts relative to the `git-expert` skill directory (`.github/skills/git-expert/scripts/...`):
+Run bundled helper scripts relative to the `git-expert` skill directory (`<skill-dir>/scripts/...`):
 
 | Script | Purpose | Invocation |
 |---|---|---|

@@ -1,0 +1,10 @@
+{
+  "name": "software-development",
+  "description": "Full software development lifecycle plugin providing the isolated software-development agent with bundled engineering, security, Docker, shell scripting, Git, GitHub, and changelog skills.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Design, implement, and verify this feature or bug fix with regression-first TDD",
+    "Run a full code, security, and Docker/infrastructure review on this branch or PR",
+    "Triage Git conflicts, prepare a draft PR, or update and audit CHANGELOG.md for release"
+  ]
+}

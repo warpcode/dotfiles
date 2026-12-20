@@ -8,6 +8,7 @@ description: >
   code; modeling database schemas, ORMs, ERDs, or zero-downtime migrations;
   writing TDD/regression tests; or diagnosing N+1 queries, caching, and
   benchmarks.
+disable-slash-command: true
 ---
 
 # Code Engineering Knowledge Centre
@@ -35,4 +36,4 @@ Software architecture, database design, TDD, performance optimization, and platf
 ## Cross-Skill Boundaries
 
 - **Security audits & socket probes**: `code-security-audit` | **Docker & Compose**: `code-infra-docker`
-- **GitHub PR bundles, anchors & submission**: `github`
+- **Full-coverage 8-stage diff/branch/PR review**: `code-review` | **GitHub PR bundles, anchors & submission**: `github`

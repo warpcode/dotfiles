@@ -42,6 +42,15 @@
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- range $s := glob (printf "%s/dot_gemini/config/plugins/*/skills/*/scripts/*" $source) -}}
+    {{- if regexMatch `^(list_|read_|search_|get_|audit_|audit-|validate|benchmark_|context|branches|status|repo_|extract-|detect_)[^/]*\.(py|sh)$` (base $s) -}}
+      {{- $pluginSub := trimPrefix (printf "%s/dot_gemini/config/plugins/" $source) $s -}}
+      {{- $tilded := replace (env "HOME") "~" $s -}}
+      {{- range list $tilded (printf "~/.gemini/config/plugins/%s" $pluginSub) -}}
+        {{- $dynamicScripts = append $dynamicScripts . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- end -}}
 
