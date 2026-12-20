@@ -1,6 +1,10 @@
 ---
 name: natural-writing
-description: write and revise prose so it reads as human-written, removing common ai writing tells (inflated significance, promotional tone, ai vocabulary, rule-of-three, negative parallelisms, em dash overuse, excessive bold, chatbot pleasantries, vague attribution). use when drafting or editing articles, copy, emails, docs, release notes or summaries, when asked to "make this sound less like ai", "humanise", "de-ai", "tighten" or review text for ai tells. also use as a final pass on any long-form text an agent produces.
+description: >
+  Draft, revise, or review prose for plain, human-sounding writing free of AI
+  tells, promotional fluff, and chatbot residue. Use when writing or editing
+  articles, copy, docs, or release notes, or asked to "humanise", "de-ai",
+  "sound less like AI", or "tighten" text.
 ---
 
 # Natural Writing

@@ -1,0 +1,9 @@
+{
+  "name": "project-management",
+  "description": "Tracker-agnostic project-management plugin for writing and auditing technical tickets, decomposing work, selecting delivery workflows, tracking progress, and reporting evidence.",
+  "suggestedPrompts": [
+    "Write a technical ticket for this feature and include testable acceptance criteria",
+    "Audit these tickets for readiness, dependencies, sizing, and missing acceptance criteria",
+    "Create a progress report and reconcile tracker status against code and PR evidence"
+  ]
+}

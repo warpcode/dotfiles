@@ -1,0 +1,104 @@
+{
+  "skill_name": "document-authoring",
+  "triggers": [
+    {
+      "query": "Draft a routine follow-up email asking a colleague for their Q4 numbers by Thursday",
+      "should_trigger": true
+    },
+    {
+      "query": "Help me reply to an escalating client complaint without sounding defensive",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a formal UK complaint letter with the right salutation and sign-off",
+      "should_trigger": true
+    },
+    {
+      "query": "Draft a formal witness statement for HR with numbered paragraphs and a statement of truth",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a one-page decision memo comparing three vendor options with a recommendation",
+      "should_trigger": true
+    },
+    {
+      "query": "Audit this press statement for tone, legal risk, missing facts, and clarity before we publish",
+      "should_trigger": true
+    },
+    {
+      "query": "Run scan_tells.py and humanise this blog post to remove em dashes and AI phrasing",
+      "should_trigger": false,
+      "expected_skill": "natural-writing"
+    },
+    {
+      "query": "Summarise this incident log in incident mode with a chronological timeline",
+      "should_trigger": false,
+      "expected_skill": "summariser"
+    },
+    {
+      "query": "Classify this incoming car insurance renewal email using our tag taxonomy",
+      "should_trigger": false,
+      "expected_skill": "email-classifier"
+    },
+    {
+      "query": "Break this epic into vertical tickets under 3 points and check the dependency DAG",
+      "should_trigger": false,
+      "expected_skill": "project-management"
+    },
+    {
+      "query": "Audit this API endpoint for SQL injection and missing unit tests",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "difficult-email-tone-ladder",
+      "prompt": "Draft a firm Level 3 follow-up email pushing back on a slipped deliverable from a vendor who missed two prior check-ins, without venting or jumping to a formal complaint.",
+      "expected_output": "Follows difficult-emails.md and tone-and-templates.md: <=6-word subject, states impact rather than blame, calibrates to Level 3 (Firm) on the 5-level Tone Ladder, includes one concrete ask with a deadline, and notes inferred assumptions.",
+      "files": [],
+      "assertions": [
+        "Uses a concise subject line (6 words or fewer) front-loading the topic/action",
+        "Applies Level 3 (Firm) tone from the Tone Ladder without venting or jumping to Level 4/5 escalation",
+        "Describes observable impact rather than blame and includes a clear deadline and flagged assumptions"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "uk-formal-complaint-letter",
+      "prompt": "Draft a formal UK complaint letter to an unnamed Complaints Department about a delayed £320 order promised for 1 November 2026, requesting a refund within 14 days.",
+      "expected_output": "Uses UK layout and date format, pairs 'Dear Sir/Madam,' with 'Yours faithfully,', keeps factual non-emotional tone, specifies exact remedy (£320 refund) and 14-day deadline, and marks missing address/reference as [VERIFY: ...].",
+      "files": [],
+      "assertions": [
+        "Pairs unnamed UK salutation ('Dear Sir/Madam,' or 'Dear Sir or Madam,') with 'Yours faithfully,'",
+        "Uses UK date formatting and British spelling consistently",
+        "States specific remedy (£320 refund) and 14-day deadline, marking missing personal/case details with [VERIFY: ...]"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "formal-witness-statement-facts-only",
+      "prompt": "Draft an HR witness statement from notes saying I personally saw Alex leave at 17:10 UTC, and later Sam told me Alex argued with Jordan at 16:45.",
+      "expected_output": "Numbered paragraphs separating direct observation (17:10 UTC departure) from attributed hearsay (Sam's report of 16:45), neutral non-defamatory wording, statement of truth and signature block, plus review warning for legal/HR sensitivity.",
+      "files": [],
+      "assertions": [
+        "Uses sequentially numbered paragraphs with one event or observation per paragraph",
+        "Explicitly separates direct observation (17:10 UTC) from hearsay attributed to Sam (16:45)",
+        "Includes a Statement of Truth, signature/date block, and legal/HR review flag"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "document-audit-rubric-table",
+      "prompt": "Audit only (do not rewrite) this draft apology letter that opens with 'mistakes were made', omits any refund date, and mixes 'Dear Sir/Madam' with 'Yours sincerely'.",
+      "expected_output": "Produces Audit Summary and Findings table scoring the six dimensions, flagging High severity for evasive non-apology, missing remedy deadline, and broken UK salutation/sign-off pairing, without outputting a full rewrite.",
+      "files": [],
+      "assertions": [
+        "Includes Audit Summary and Findings table with Severity, Dimension, Quote/Location, Issue, and Suggested Rewrite/Fix columns",
+        "Flags 'mistakes were made' evasion, missing refund date, and 'Dear Sir/Madam' + 'Yours sincerely' pairing mismatch",
+        "Does not output a full rewritten document when audit-only was requested"
+      ]
+    }
+  ]
+}

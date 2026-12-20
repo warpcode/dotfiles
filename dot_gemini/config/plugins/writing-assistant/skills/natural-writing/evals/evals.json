@@ -1,0 +1,93 @@
+{
+  "skill_name": "natural-writing",
+  "triggers": [
+    {
+      "query": "Make this blog post sound less like AI and remove inflated significance and em dash overuse",
+      "should_trigger": true
+    },
+    {
+      "query": "Humanise these release notes without losing any specific facts or my voice",
+      "should_trigger": true
+    },
+    {
+      "query": "Review this draft for AI writing tells and give me a table of issues without rewriting it",
+      "should_trigger": true
+    },
+    {
+      "query": "Run scan_tells.py on this article and tighten the prose to remove rule-of-three triplets and chatbot residue",
+      "should_trigger": true
+    },
+    {
+      "query": "Draft a short product update paragraph in plain British English with no promotional tone or vague attribution",
+      "should_trigger": true
+    },
+    {
+      "query": "Summarise this 20-page architecture spec in executive mode with 3-5 bullets",
+      "should_trigger": false,
+      "expected_skill": "summariser"
+    },
+    {
+      "query": "Draft a UK formal complaint letter with proper salutation and sign-off pairing",
+      "should_trigger": false,
+      "expected_skill": "document-authoring"
+    },
+    {
+      "query": "Write a witness statement with numbered paragraphs separating direct observations from hearsay",
+      "should_trigger": false,
+      "expected_skill": "document-authoring"
+    },
+    {
+      "query": "Review this Python PR diff for N+1 queries and missing unit tests",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    },
+    {
+      "query": "Rebase my feature branch onto origin/master and resolve merge conflicts",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    },
+    {
+      "query": "Classify this incoming invoice email into our multi-tag taxonomy",
+      "should_trigger": false,
+      "expected_skill": "email-classifier"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "draft-plain-specific-prose",
+      "prompt": "Draft a short announcement for an internal engineering update saying the payments queue migrated to Postgres on 12 December and cut p95 latency from 420ms to 180ms, without promotional fluff or AI tells.",
+      "expected_output": "Plain, specific prose using the supplied facts with plain verbs, no inflated significance, no reflexive triplets, no closing moral, and no chatbot residue.",
+      "files": [],
+      "assertions": [
+        "Preserves exact supplied facts (12 December, Postgres migration, p95 latency 420ms to 180ms) without inventing metrics",
+        "Uses plain verbs and avoids promotional adjectives, inflated significance phrases, and reflexive rule-of-three lists",
+        "Omits chatbot pleasantries, closing '-ing' interpretive clauses, and unnecessary summary paragraphs"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "revise-with-scan-tells",
+      "prompt": "Revise a draft article that has phrases like 'plays a pivotal role', 'nestled in the heart of', 'not only X but also Y', and 'I hope this helps' using the revision workflow.",
+      "expected_output": "Runs scripts/scan_tells.py before and after revision, fixes content -> structure -> vocabulary -> formatting -> communication residue, keeps factual claims honest (flagging unverified claims instead of laundering them), and rewrites sentences rather than swapping synonyms.",
+      "files": [],
+      "assertions": [
+        "Executes scripts/scan_tells.py on the input draft and re-scans after rewriting",
+        "Works through fixes in order: content, structure, vocabulary, formatting, communication residue",
+        "Flags unsourced claims rather than laundering them and avoids simple synonym swapping"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "review-only-audit-table",
+      "prompt": "Review this draft landing page strictly for AI writing tells and report findings only; do not rewrite the text.",
+      "expected_output": "Returns a structured review table listing tell, example quote, why it matters, and suggested rewrite without supplying a full rewritten draft.",
+      "files": [],
+      "assertions": [
+        "Returns a table with columns covering tell, example quote, why it matters, and suggested rewrite",
+        "Does not rewrite the full document when review-only mode is requested",
+        "Treats scanner hits as heuristics rather than proof of AI authorship"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "writing-assistant",
+  "description": "Writing, editing, document authoring, and structured summarisation plugin providing the isolated writing-assistant agent with bundled natural-writing, summariser, and document-authoring skills.",
+  "suggestedPrompts": [
+    "Audit and humanise this draft to remove AI writing tells without losing my voice",
+    "Summarise this document using executive, action, technical, incident, or distill mode",
+    "Draft a formal letter, formal statement, or sensitive workplace email from these notes"
+  ]
+}

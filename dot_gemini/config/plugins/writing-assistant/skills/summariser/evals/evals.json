@@ -1,0 +1,116 @@
+{
+  "skill_name": "summariser",
+  "triggers": [
+    {
+      "query": "Give me an executive summary of this quarterly report for the VP",
+      "should_trigger": true
+    },
+    {
+      "query": "Summarise this meeting transcript in action mode with owners and deadlines",
+      "should_trigger": true
+    },
+    {
+      "query": "Summarise this RFC in technical mode covering breaking changes and edge cases",
+      "should_trigger": true
+    },
+    {
+      "query": "Turn these outage logs into an incident summary with timeline and blast radius",
+      "should_trigger": true
+    },
+    {
+      "query": "Distill this long conversation so I can paste it into another LLM's context window",
+      "should_trigger": true
+    },
+    {
+      "query": "Summarise this document for me",
+      "should_trigger": true
+    },
+    {
+      "query": "Make this blog post sound less robotic and strip AI writing tells",
+      "should_trigger": false,
+      "expected_skill": "natural-writing"
+    },
+    {
+      "query": "Draft a formal resignation letter with UK notice wording",
+      "should_trigger": false,
+      "expected_skill": "document-authoring"
+    },
+    {
+      "query": "Review this pull request diff for SQL injection and performance bugs",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    },
+    {
+      "query": "Write an Architecture Decision Record MADR with fitness functions",
+      "should_trigger": false,
+      "expected_skill": "project-management"
+    },
+    {
+      "query": "Tag this incoming utility bill email using the closed email taxonomy",
+      "should_trigger": false,
+      "expected_skill": "email-classifier"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "executive-mode-strict-format",
+      "prompt": "Summarise this stakeholder update in executive mode: project Orion is 2 weeks behind due to vendor API delays, costs are projected +$18k over Q4 budget, and leadership must decide by Friday whether to cut SSO from v1 or extend launch to 15 January.",
+      "expected_output": "Output prefixed with 'Mode: executive', containing 3-5 bullets, explicit bottom-line impact (+$18k, 2 weeks slip), and explicit decisions needed (SSO cut vs 15 January launch by Friday).",
+      "files": [],
+      "assertions": [
+        "Begins with 'Mode: executive'",
+        "Contains strictly between 3 and 5 lead bullets",
+        "Includes explicit Bottom-line impact and Decisions needed sections with exact figures (+$18k, 2 weeks, Friday, 15 January)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "action-mode-owners-and-tbd",
+      "prompt": "Summarise these meeting notes in action mode: Sam will update the billing schema by Tuesday; someone needs to confirm EU tax rates (blocked on Legal review); no one was assigned the load test report.",
+      "expected_output": "Table with only Owner, Deliverable, Deadline, and Blocker/Dependency columns, using TBD for unassigned owners/deadlines and omitting background chatter.",
+      "files": [],
+      "assertions": [
+        "Begins with 'Mode: action'",
+        "Outputs only Owner, Deliverable, Deadline, and Blocker/Dependency entries with no narrative recap",
+        "Marks missing owner/deadline as TBD rather than inventing names or dates"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "technical-mode-pr-spec",
+      "prompt": "Summarise this spec in technical mode: replaces REST /v1/items with gRPC ItemService.List, removes legacy cursor query param, adds Redis 7 dependency, and notes duplicate events may occur if client retries lack idempotency keys.",
+      "expected_output": "Structured technical summary with Architecture changes, Breaking changes, Dependencies, and Edge cases & risks preserving exact identifiers.",
+      "files": [],
+      "assertions": [
+        "Begins with 'Mode: technical'",
+        "Includes Architecture changes, Breaking changes, Dependencies, and Edge cases & risks sections",
+        "Preserves exact identifiers (/v1/items, ItemService.List, cursor, Redis 7, idempotency keys)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "incident-mode-timeline-and-unknown-root-cause",
+      "prompt": "Summarise these outage logs in incident mode: 14:02 UTC alert fired for HTTP 502 spike in eu-west-1; 14:15 UTC traffic shifted to eu-central-1 and errors stopped; root cause not yet confirmed pending DB lock analysis; follow-up ticket SRE-412 opened.",
+      "expected_output": "Chronological timeline preserving UTC timestamps, Root cause marked Unknown, Blast radius covering eu-west-1 and 13-minute window, and Immediate vs Follow-up mitigation.",
+      "files": [],
+      "assertions": [
+        "Begins with 'Mode: incident'",
+        "Orders timeline chronologically with verbatim UTC timestamps (14:02 UTC, 14:15 UTC)",
+        "States root cause as Unknown rather than speculating, separates Immediate and Follow-up mitigation, and keeps SRE-412"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "distill-mode-lossless-compression",
+      "prompt": "Distill a multi-paragraph design thread with exact limits (max 50 req/s, timeout 3.5s, must NOT cache 401 responses), conflicting proposals (JWT vs opaque tokens), and ticket PAY-88 for handing off to another LLM.",
+      "expected_output": "Dense, filler-free distilled context keeping exact limits, negation (must NOT cache 401), identifiers (PAY-88), and conflicting proposals unresolved.",
+      "files": [],
+      "assertions": [
+        "Begins with 'Mode: distill'",
+        "Retains exact numeric constraints (50 req/s, 3.5s), negation (must NOT cache 401), and identifier PAY-88",
+        "Preserves the unresolved conflict (JWT vs opaque tokens) without conversational padding"
+      ]
+    }
+  ]
+}
