@@ -8,6 +8,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / ".github" / "skills"
 WRITING_PLUGIN_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "writing-assistant"
 WRITING_SKILLS_DIR = WRITING_PLUGIN_DIR / "skills"
+PM_PLUGIN_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "project-management"
+PM_SKILL_DIR = PM_PLUGIN_DIR / "skills" / "pm-delivery"
 
 
 class TestDomainSkills(unittest.TestCase):
@@ -156,6 +158,96 @@ class TestDomainSkills(unittest.TestCase):
 
         self.assertFalse((SKILLS_DIR / "natural-writing").exists(), "Legacy .github/skills/natural-writing should be moved")
         self.assertFalse((SKILLS_DIR / "email-authoring").exists(), "Legacy .github/skills/email-authoring should be moved")
+
+    def test_project_management_plugin_structure(self) -> None:
+        import json
+        import sys
+
+        manifest_path = PM_PLUGIN_DIR / "plugin.json"
+        self.assertTrue(manifest_path.is_file(), f"Missing {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("name"), "project-management")
+        self.assertTrue(manifest.get("description"))
+        self.assertEqual(len(manifest.get("suggestedPrompts", [])), 3)
+
+        # Avoid global skill-name collision with .github/skills/project-management
+        self.assertFalse((PM_PLUGIN_DIR / "skills" / "project-management").exists())
+        self.assertTrue((SKILLS_DIR / "project-management" / "SKILL.md").is_file())
+
+        agent_path = PM_PLUGIN_DIR / "agents" / "project-management.md"
+        self.assertTrue(agent_path.is_file(), f"Missing {agent_path}")
+        agent_text = agent_path.read_text(encoding="utf-8")
+        for expected in (
+            "mainAgent: true",
+            "subagent: true",
+            "model: pro",
+            "commandExecutionPolicy: sandbox",
+            "excludeDefaultComponents: true",
+            "inheritMcp: false",
+            "inheritCustomizations: false",
+            "../skills/pm-delivery",
+        ):
+            self.assertIn(expected, agent_text, f"Missing '{expected}' in project-management.md")
+
+        scripts_dir = str(REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import validate_agents
+        import validate_antigravity
+
+        for validator_name, mod in (
+            ("validate_agents", validate_agents),
+            ("validate_antigravity", validate_antigravity),
+        ):
+            results = mod.validate_agent(agent_path)
+            bad = [(c, s, d) for c, s, d in results if s in ("FAIL", "WARN")]
+            self.assertEqual(bad, [], f"{validator_name} reported issues: {bad}")
+
+        skill_md_path = PM_SKILL_DIR / "SKILL.md"
+        self.assertTrue(skill_md_path.is_file(), f"Missing {skill_md_path}")
+        skill_text = skill_md_path.read_text(encoding="utf-8")
+        self.assertIn("name: pm-delivery", skill_text)
+        self.assertIn("disable-slash-command: true", skill_text)
+
+        for linked in (
+            "@workflows/write-ticket.md",
+            "@workflows/audit-tickets.md",
+            "@workflows/decompose-and-validate.md",
+            "@workflows/choose-workflow.md",
+            "@workflows/reconcile-progress.md",
+            "@references/ticket-writing.md",
+            "@references/ticket-auditing.md",
+            "@references/workflow-methodologies.md",
+            "@references/tracking-and-reporting.md",
+            "@templates/ticket.md",
+            "@templates/ticket-audit.md",
+            "@templates/progress-report.md",
+            "@scripts/validate_dag.py",
+        ):
+            self.assertIn(linked, skill_text, f"Missing 1-hop link '{linked}' in pm-delivery/SKILL.md")
+
+        ticket_tpl = (PM_SKILL_DIR / "templates" / "ticket.md").read_text(encoding="utf-8")
+        self.assertIn("## Intended Outcome", ticket_tpl)
+        self.assertIn("Explicitly out of scope", ticket_tpl)
+        self.assertNotIn("DT-xxx", ticket_tpl)
+        self.assertNotIn("Plan: <slug>", ticket_tpl)
+
+        audit_tpl = (PM_SKILL_DIR / "templates" / "ticket-audit.md").read_text(encoding="utf-8")
+        self.assertIn("| Severity | Ticket / Field | Defect | Impact | Evidence | Exact Fix |", audit_tpl)
+        self.assertIn("Definition of Done", audit_tpl)
+
+        report_tpl = (PM_SKILL_DIR / "templates" / "progress-report.md").read_text(encoding="utf-8")
+        self.assertNotIn("(SPEC.md)", report_tpl)
+        self.assertNotIn("- [x] **No ", report_tpl)
+        for code in ("PREMATURE_CLOSURE", "PHANTOM_COMPLETION", "VISIBLE", "PARTIAL", "NOT_VISIBLE", "EXTERNAL"):
+            self.assertIn(code, report_tpl, f"Missing '{code}' in progress-report.md")
+
+        evals_path = PM_SKILL_DIR / "evals" / "evals.json"
+        evals_data = json.loads(evals_path.read_text(encoding="utf-8"))
+        self.assertEqual(evals_data.get("skill_name"), "pm-delivery")
+        for case in evals_data.get("evals", []):
+            for rel_file in case.get("files", []):
+                self.assertTrue((PM_SKILL_DIR / rel_file).is_file(), f"Missing eval fixture: {rel_file}")
 
 
 if __name__ == "__main__":

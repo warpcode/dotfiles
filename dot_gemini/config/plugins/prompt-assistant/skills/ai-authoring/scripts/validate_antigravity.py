@@ -31,18 +31,26 @@ from pathlib import Path
 from validate_agents import split_agent_file
 
 # https://antigravity.google/docs/subagents/#frontmatter-configuration-yaml
+# Includes Antigravity Hub plugin agent isolation keys (excludeDefaultComponents,
+# inheritMcp, inheritCustomizations) and workspace isolation mode.
 DOCUMENTED_KEYS = {
     "name", "description", "tools", "mainAgent", "subagent", "model",
-    "commandExecutionPolicy", "mcpServers", "skills", "plugins",
+    "workspace", "commandExecutionPolicy", "mcpServers", "skills", "plugins",
+    "excludeDefaultComponents", "inheritMcp", "inheritCustomizations",
 }
 REQUIRED_KEYS = ("name", "description")
-MODEL_TIERS = {"inherit", "flash", "pro"}
+MODEL_TIERS = {"inherit", "flash_lite", "flash", "pro"}
 EXEC_POLICIES = {"off", "auto", "eager", "sandbox"}
 
-# Attested in official docs/runtime; anything else risks the known hang issue.
+# Attested in official docs and Antigravity Hub plugin runtime; anything else
+# risks the known hang issue.
 ATTESTED_TOOLS = {
+    # Antigravity IDE / subagent docs
     "view_file", "replace_file_content", "grep_search", "run_command",
-    "list_dir", "invoke_subagent",
+    "list_dir", "invoke_subagent", "google_web_search", "web_fetch",
+    # Antigravity Hub / CLI plugin runtime
+    "read_file", "write_file", "edit_file", "send_message", "ask_question",
+    "list_resources", "read_resource", "manage_task",
 }
 
 
@@ -142,7 +150,35 @@ def _self_test():
         )
 
         good_res = validate_agent(good)
-        assert not any(s == "FAIL" for _, s, _ in good_res), f"good agent failed: {good_res}"
+        assert not any(s in ("FAIL", "WARN") for _, s, _ in good_res), f"good agent failed/warned: {good_res}"
+
+        plugin_agent = tmp / "isolated-plugin-agent.md"
+        plugin_agent.write_text(
+            "---\n"
+            "name: isolated-plugin-agent\n"
+            "description: Isolated Antigravity Hub plugin agent.\n"
+            "mainAgent: true\n"
+            "subagent: true\n"
+            "model: pro\n"
+            "commandExecutionPolicy: sandbox\n"
+            "excludeDefaultComponents: true\n"
+            "inheritMcp: false\n"
+            "inheritCustomizations: false\n"
+            "tools:\n"
+            "  - read_file\n"
+            "  - write_file\n"
+            "  - edit_file\n"
+            "  - run_command\n"
+            "  - send_message\n"
+            "  - ask_question\n"
+            "skills:\n"
+            "  - ../skills/sample\n"
+            "---\n"
+            "# System prompt\n"
+            "You are an isolated plugin agent.\n"
+        )
+        plugin_res = validate_agent(plugin_agent)
+        assert not any(s in ("FAIL", "WARN") for _, s, _ in plugin_res), f"plugin agent failed/warned: {plugin_res}"
 
         bad_res = validate_agent(bad)
         assert any(c == "documented-keys" and s == "FAIL" for c, s, _ in bad_res), \

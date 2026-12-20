@@ -1,0 +1,33 @@
+{
+  "scope": "Webhook Retry Initiative",
+  "audit_date": "2026-12-20",
+  "tickets": [
+    {
+      "id": "201",
+      "title": "Persist webhook retry count on delivery record",
+      "status": "OPEN",
+      "points": 2.0,
+      "depends_on": [],
+      "pr": {"number": 410, "state": "OPEN", "merged": false},
+      "code_evidence": "src/webhooks/store.py:42 adds retry_count column; migration test passes"
+    },
+    {
+      "id": "202",
+      "title": "Apply exponential backoff on 5xx webhook responses",
+      "status": "DONE",
+      "points": 2.0,
+      "depends_on": ["201"],
+      "pr": {"number": 411, "state": "MERGED", "merged": true},
+      "code_evidence": "src/webhooks/backoff.py:18 defines compute_backoff(), but dispatcher.py never calls it"
+    },
+    {
+      "id": "203",
+      "title": "Alert ops channel when dead-letter queue exceeds threshold",
+      "status": "BLOCKED",
+      "points": 1.0,
+      "depends_on": [],
+      "pr": null,
+      "code_evidence": "Waiting on webhook alert channel ownership from Ops"
+    }
+  ]
+}

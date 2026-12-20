@@ -1,9 +1,9 @@
 {
   "name": "project-management",
-  "description": "Tracker-agnostic project-management plugin for writing and auditing technical tickets, decomposing work, selecting delivery workflows, tracking progress, and reporting evidence.",
+  "description": "Tracker-agnostic project-management plugin providing the isolated project-management agent and bundled pm-delivery skill for writing and auditing technical tickets, decomposing epics with DAG validation, selecting delivery workflows, and reconciling evidence-based progress.",
   "suggestedPrompts": [
-    "Write a technical ticket for this feature and include testable acceptance criteria",
-    "Audit these tickets for readiness, dependencies, sizing, and missing acceptance criteria",
-    "Create a progress report and reconcile tracker status against code and PR evidence"
+    "Write a technical ticket or decompose this epic into vertical slices and validate its dependency DAG",
+    "Audit these tickets for readiness, dependencies, sizing, and missing acceptance criteria — or recommend the right delivery workflow",
+    "Create an evidence-based progress report reconciling tracker status against PRs, code, and tests"
   ]
 }

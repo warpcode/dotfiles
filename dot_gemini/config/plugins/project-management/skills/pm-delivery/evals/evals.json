@@ -1,0 +1,138 @@
+{
+  "skill_name": "pm-delivery",
+  "triggers": [
+    {
+      "query": "Write a technical ticket for a cache invalidation feature with acceptance criteria",
+      "should_trigger": true,
+      "expected_workflow": "workflows/write-ticket.md"
+    },
+    {
+      "query": "Audit this backlog for ready tickets, missing acceptance criteria, and dependency cycles",
+      "should_trigger": true,
+      "expected_workflow": "workflows/audit-tickets.md"
+    },
+    {
+      "query": "Break this epic into 3-point vertical slices and validate a DAG",
+      "should_trigger": true,
+      "expected_workflow": "workflows/decompose-and-validate.md"
+    },
+    {
+      "query": "Reconcile tracker status with merged PRs and code evidence",
+      "should_trigger": true,
+      "expected_workflow": "workflows/reconcile-progress.md"
+    },
+    {
+      "query": "Which Scrum, Kanban, or Shape Up workflow fits our support-heavy team?",
+      "should_trigger": true,
+      "expected_workflow": "workflows/choose-workflow.md"
+    },
+    {
+      "query": "Write a formal client status email apologising for a two-week delivery delay",
+      "should_trigger": false,
+      "expected_skill": "document-authoring"
+    },
+    {
+      "query": "Author a MADR Architecture Decision Record with a runnable fitness function in docs/adr/",
+      "should_trigger": false,
+      "expected_skill": "project-management"
+    },
+    {
+      "query": "Run gh issue create to open three GitHub issues and assign them to milestone v2",
+      "should_trigger": false,
+      "expected_skill": "github"
+    },
+    {
+      "query": "Search Jira JQL for open bugs assigned to me",
+      "should_trigger": false,
+      "expected_skill": "jira"
+    },
+    {
+      "query": "Review this pull request diff for race conditions and N+1 queries",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    },
+    {
+      "query": "Audit this API for SQL injection and SSRF",
+      "should_trigger": false,
+      "expected_skill": "code-security-audit"
+    },
+    {
+      "query": "Resolve a merge conflict and rebase a branch",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "write-testable-ticket",
+      "workflow": "workflows/write-ticket.md",
+      "prompt": "Write a technical ticket for configurable retry backoff with happy, edge, and failure criteria.",
+      "expected_output": "Uses @templates/ticket.md; defines outcome, beneficiary, in/out-of-scope boundaries, Given/When/Then acceptance criteria, technical constraints, verification, and open questions.",
+      "files": [],
+      "assertions": [
+        "Includes explicit happy-path and edge/failure Given/When/Then acceptance criteria",
+        "Separates intended outcome and explicit non-goals from technical notes",
+        "Marks unknown owners, dates, or decisions explicitly without fabricating facts"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "audit-ready-ticket",
+      "workflow": "workflows/audit-tickets.md",
+      "prompt": "Audit evals/fixtures/sample-backlog-ticket.md for readiness without rewriting it.",
+      "expected_output": "Renders @templates/ticket-audit.md with prioritized findings including Evidence, flags oversized 8 pt estimate, vague criteria, missing non-goals, and implicit dependency on SHOP-39, and returns Not ready.",
+      "files": [
+        "evals/fixtures/sample-backlog-ticket.md"
+      ],
+      "assertions": [
+        "Identifies missing non-goals, untestable criteria, oversized estimate, and untracked dependency on SHOP-39",
+        "Reports Severity, Ticket/Field, Defect, Impact, Evidence, and Exact Fix",
+        "States Not ready and does not silently rewrite the ticket"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "validate-ticket-dag",
+      "workflow": "workflows/decompose-and-validate.md",
+      "prompt": "Validate evals/fixtures/sample-dag.json with validate_dag.py, split any oversized ticket into <=3-point vertical slices, and re-validate.",
+      "expected_output": "Executes validate_dag.py on the fixture, flags ticket 102 as oversized (>3.0 pt), proposes vertical slices <=3.0 pt, re-runs validate_dag.py cleanly, and reports ready frontier, critical path, and branch strategy.",
+      "files": [
+        "evals/fixtures/sample-dag.json"
+      ],
+      "assertions": [
+        "Executes bundled validate_dag.py via python3 <skill-dir>/scripts/validate_dag.py",
+        "Identifies and splits oversized ticket 102 into <=3.0 pt vertical slices",
+        "Separates parent/child hierarchy from depends_on edges and reports ready frontier and critical path"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "reconcile-progress",
+      "workflow": "workflows/reconcile-progress.md",
+      "prompt": "Reconcile progress for evals/fixtures/sample-reconcile.json using validate_dag.py and @templates/progress-report.md.",
+      "expected_output": "Runs validate_dag.py detecting the sequencing breach (202 DONE while upstream 201 is OPEN) and keeping 203 BLOCKED out of ready_frontier; classifies 202 as PHANTOM_COMPLETION / PREMATURE_CLOSURE; labels criteria VISIBLE/PARTIAL/NOT_VISIBLE/EXTERNAL; presents dry-run reconciliation updates.",
+      "files": [
+        "evals/fixtures/sample-reconcile.json"
+      ],
+      "assertions": [
+        "Executes validate_dag.py and reports the sequencing breach on ticket 202 depending on open ticket 201",
+        "Does not trust DONE or merged PR status alone and classifies unwired compute_backoff() as PHANTOM_COMPLETION",
+        "Uses VISIBLE, PARTIAL, NOT_VISIBLE, or EXTERNAL criterion labels with file:line citations or [VERIFY] gaps and presents dry-run updates before any mutation"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "choose-delivery-workflow",
+      "workflow": "workflows/choose-workflow.md",
+      "prompt": "Recommend a delivery workflow for a support-heavy team with frequent urgent requests and unpredictable sprint flow.",
+      "expected_output": "Compares relevant workflow options and recommends a fit with explicit WIP/pull rules, cadence, status model, Definition of Done, inspection event, and one measurable improvement experiment.",
+      "files": [],
+      "assertions": [
+        "Uses workflow-methodologies evidence and adapts to support-heavy, high-volatility constraints",
+        "Specifies fit, tradeoffs, cadence, WIP/pull rules, status model, Definition of Done, inspection event, and one improvement experiment",
+        "Does not present one methodology as universally correct"
+      ]
+    }
+  ]
+}

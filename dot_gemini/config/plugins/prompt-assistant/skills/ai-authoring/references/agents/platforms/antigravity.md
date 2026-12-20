@@ -22,14 +22,17 @@ Source: [Frontmatter Configuration (YAML)](https://antigravity.google/docs/subag
 |---|---|---|---|
 | `name` | string | **Required** | Unique identifier for the custom agent |
 | `description` | string | **Required** | Used by the planner to decide when to delegate to this agent |
-| `tools` | string[] | `[]` | Explicit allowlist of permitted tools (e.g. `view_file`, `replace_file_content`, `grep_search`, `run_command`) |
+| `tools` | string[] | `[]` | Explicit allowlist of permitted tools (IDE/subagent: `view_file`, `replace_file_content`, `grep_search`, `list_dir`, `run_command`, `invoke_subagent`, `google_web_search`, `web_fetch`; Hub/plugin runtime: `read_file`, `write_file`, `edit_file`, `run_command`, `send_message`, `ask_question`, `list_resources`, `read_resource`, `manage_task`) |
 | `mainAgent` | boolean | `true` | Allows selection as the primary agent in chat interfaces |
 | `subagent` | boolean | `true` | Allows invocation via the `invoke_subagent` tool |
 | `model` | string | `inherit` | Model tier used when invoked: `inherit`, `flash_lite`, `flash`, or `pro` |
 | `workspace` | string | `inherit` | Workspace isolation mode: `inherit` (shared current workspace), `branch` (isolated clone/branch), or `share` (shared git worktree without cloning) |
 | `commandExecutionPolicy` | string | `sandbox` | Shell auto-execution policy: `off`, `auto`, `eager`, `sandbox` |
 | `mcpServers` | object[] | `[]` | Custom MCP servers configured for this subagent |
-| `skills` / `plugins` | string[] | `[]` | Skill paths (e.g. `skills/my-helper-skill`) or plugin dependencies |
+| `skills` / `plugins` | string[] | `[]` | Skill paths (e.g. `skills/my-helper-skill` or `../skills/my-skill`) or plugin dependencies |
+| `excludeDefaultComponents` | boolean | `false` | Plugin isolation flag: exclude default host components from the agent |
+| `inheritMcp` | boolean | `true` | Plugin isolation flag: set `false` to prevent inheriting host/workspace MCP servers |
+| `inheritCustomizations` | boolean | `true` | Plugin isolation flag: set `false` to prevent inheriting host/workspace rules, skills, or customizations |
 
 > **Known Issue (Tool Validation)**: An unmapped or misspelled tool name in
 > `tools` may hang the subagent process during execution. Double-check exact

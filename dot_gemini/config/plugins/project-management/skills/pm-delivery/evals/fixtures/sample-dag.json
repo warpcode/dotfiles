@@ -1,0 +1,25 @@
+{
+  "tickets": [
+    {
+      "id": "101",
+      "title": "Define webhook retry configuration schema and validation",
+      "status": "OPEN",
+      "points": 2.0,
+      "depends_on": []
+    },
+    {
+      "id": "102",
+      "title": "Implement exponential backoff worker and dead-letter queue",
+      "status": "OPEN",
+      "points": 5.0,
+      "depends_on": ["101"]
+    },
+    {
+      "id": "103",
+      "title": "Expose delivery attempt status on webhook inspection endpoint",
+      "status": "OPEN",
+      "points": 2.0,
+      "depends_on": ["102"]
+    }
+  ]
+}
