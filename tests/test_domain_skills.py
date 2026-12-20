@@ -10,6 +10,8 @@ WRITING_PLUGIN_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "writing-
 WRITING_SKILLS_DIR = WRITING_PLUGIN_DIR / "skills"
 PM_PLUGIN_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "project-management"
 PM_SKILL_DIR = PM_PLUGIN_DIR / "skills" / "pm-delivery"
+DEV_PLUGIN_DIR = REPO_ROOT / "dot_gemini" / "config" / "plugins" / "software-development"
+DEV_SKILLS_DIR = DEV_PLUGIN_DIR / "skills"
 
 
 class TestDomainSkills(unittest.TestCase):
@@ -107,7 +109,7 @@ class TestDomainSkills(unittest.TestCase):
         self.assertNotIn("## Obsidian-Specific Extensions", skill_md)
 
     def test_healthy_baseline_skills_intact(self) -> None:
-        for skill_name in ("shell-scripting", "google-antigravity-cli", "youtube"):
+        for skill_name in ("google-antigravity-cli", "youtube"):
             skill_md = SKILLS_DIR / skill_name / "SKILL.md"
             self.assertTrue(skill_md.is_file(), f"Missing {skill_md}")
             text = skill_md.read_text(encoding="utf-8")
@@ -119,6 +121,12 @@ class TestDomainSkills(unittest.TestCase):
         nw_text = natural_writing_md.read_text(encoding="utf-8")
         self.assertNotIn("Wait(", nw_text)
         self.assertNotIn("SECURITY FRAMEWORK", nw_text)
+
+        shell_scripting_md = DEV_SKILLS_DIR / "shell-scripting" / "SKILL.md"
+        self.assertTrue(shell_scripting_md.is_file(), f"Missing {shell_scripting_md}")
+        ss_text = shell_scripting_md.read_text(encoding="utf-8")
+        self.assertNotIn("Wait(", ss_text)
+        self.assertNotIn("SECURITY FRAMEWORK", ss_text)
 
     def test_writing_assistant_plugin_structure(self) -> None:
         import json
@@ -248,6 +256,62 @@ class TestDomainSkills(unittest.TestCase):
         for case in evals_data.get("evals", []):
             for rel_file in case.get("files", []):
                 self.assertTrue((PM_SKILL_DIR / rel_file).is_file(), f"Missing eval fixture: {rel_file}")
+
+    def test_software_development_plugin_structure(self) -> None:
+        import json
+        import sys
+
+        manifest_path = DEV_PLUGIN_DIR / "plugin.json"
+        self.assertTrue(manifest_path.is_file(), f"Missing {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("name"), "software-development")
+        self.assertTrue(manifest.get("description"))
+        self.assertEqual(len(manifest.get("suggestedPrompts", [])), 3)
+
+        bundled_skills = (
+            "code-engineering",
+            "code-security-audit",
+            "code-infra-docker",
+            "git-expert",
+            "github",
+            "changelog",
+            "shell-scripting",
+        )
+
+        agent_path = DEV_PLUGIN_DIR / "agents" / "software-development.md"
+        self.assertTrue(agent_path.is_file(), f"Missing {agent_path}")
+        agent_text = agent_path.read_text(encoding="utf-8")
+        for expected in (
+            "mainAgent: true",
+            "subagent: true",
+            "model: pro",
+            "commandExecutionPolicy: sandbox",
+            "excludeDefaultComponents: true",
+            "inheritMcp: false",
+            "inheritCustomizations: false",
+            *(f"../skills/{name}" for name in bundled_skills),
+        ):
+            self.assertIn(expected, agent_text, f"Missing '{expected}' in software-development.md")
+
+        scripts_dir = str(REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import validate_agents
+        import validate_antigravity
+
+        for validator_name, mod in (
+            ("validate_agents", validate_agents),
+            ("validate_antigravity", validate_antigravity),
+        ):
+            results = mod.validate_agent(agent_path)
+            bad = [(c, s, d) for c, s, d in results if s in ("FAIL", "WARN")]
+            self.assertEqual(bad, [], f"{validator_name} reported issues: {bad}")
+
+        for skill_name in bundled_skills:
+            skill_md = DEV_SKILLS_DIR / skill_name / "SKILL.md"
+            self.assertTrue(skill_md.is_file(), f"Missing SKILL.md for {skill_name}")
+            self.assertIn("disable-slash-command: true", skill_md.read_text(encoding="utf-8"))
+            self.assertFalse((SKILLS_DIR / skill_name).exists(), f"Legacy .github/skills/{skill_name} should be moved")
 
 
 if __name__ == "__main__":

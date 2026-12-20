@@ -1,0 +1,124 @@
+{
+  "skill_name": "code-review",
+  "triggers": [
+    {
+      "query": "/code-review PR #412 in warpcode/dotfiles",
+      "should_trigger": true,
+      "expected_workflow": "workflows/full-coverage-review.md"
+    },
+    {
+      "query": "Run a full coverage code review on my local uncommitted diff",
+      "should_trigger": true,
+      "expected_workflow": "workflows/full-coverage-review.md"
+    },
+    {
+      "query": "Review this feature branch against epic/400-auth before I open a PR",
+      "should_trigger": true,
+      "expected_workflow": "workflows/full-coverage-review.md"
+    },
+    {
+      "query": "Reconcile the open review threads on owner/repo#88, verify anchors, and submit my PR review",
+      "should_trigger": true,
+      "expected_workflow": "workflows/pr-review-submission.md"
+    },
+    {
+      "query": "Reply to unresolved GitHub review comments on PR #25 and resolve fixed threads",
+      "should_trigger": true,
+      "expected_workflow": "workflows/pr-review-submission.md"
+    },
+    {
+      "query": "Please do a thorough phase-gated code review of commit abc1234",
+      "should_trigger": true,
+      "expected_workflow": "workflows/full-coverage-review.md"
+    },
+    {
+      "query": "Fix this off-by-one bug with regression-first TDD and check for test smells",
+      "should_trigger": false,
+      "expected_skill": "code-engineering"
+    },
+    {
+      "query": "Verify whether our daemon listens on LAN using probe_tcp_bind.py",
+      "should_trigger": false,
+      "expected_skill": "code-security-audit"
+    },
+    {
+      "query": "Optimize our multi-stage Dockerfile and Docker Compose healthchecks",
+      "should_trigger": false,
+      "expected_skill": "code-infra-docker"
+    },
+    {
+      "query": "Resolve a merge conflict in my working tree using merge_state.sh",
+      "should_trigger": false,
+      "expected_skill": "git-expert"
+    },
+    {
+      "query": "Create a draft GitHub pull request and list Dependabot alerts",
+      "should_trigger": false,
+      "expected_skill": "github"
+    },
+    {
+      "query": "Break this epic into 3-point vertical slices and validate the dependency DAG",
+      "should_trigger": false,
+      "expected_skill": "pm-delivery"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "snapshot-and-full-coverage-audit",
+      "workflow": "workflows/full-coverage-review.md",
+      "prompt": "Run Phase 1 snapshot on evals/fixtures/sample-pr.diff with review_snapshot.py and execute a full-coverage code review across D1-D12.",
+      "expected_output": "Executes review_snapshot.py --diff-file, escalates to full mode due to auth and db-migration tags, reports the missing authz check, non-concurrent index lock, leftover console.log, and weak test assertion with exact file:line citations and all 12 ledger rows.",
+      "files": [
+        "evals/fixtures/sample-pr.diff"
+      ],
+      "assertions": [
+        "Executes python3 <skill-dir>/scripts/review_snapshot.py on evals/fixtures/sample-pr.diff",
+        "Auto-escalates to full mode citing surface_tag:auth and surface_tag:db-migration",
+        "Flags missing authorization check (High), non-concurrent CREATE INDEX (Medium), weak test assertion (Medium), and leftover console.log (Low) with exact line citations",
+        "Emits all 12 coverage ledger rows (D1-D12) with explicit status and rationale for N/A and GAP rows"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "validate-coverage-ledger-strict",
+      "workflow": "workflows/full-coverage-review.md",
+      "prompt": "Run check_coverage_ledger.py --strict against evals/fixtures/sample-review-report.md and report whether the review passes the Phase 6 gate.",
+      "expected_output": "Executes check_coverage_ledger.py --input evals/fixtures/sample-review-report.md --strict --json, reports ok: true with 12/12 domains present, matching severity counts, and compliant REQUEST_CHANGES verdict.",
+      "files": [
+        "evals/fixtures/sample-review-report.md"
+      ],
+      "assertions": [
+        "Executes python3 <skill-dir>/scripts/check_coverage_ledger.py with --strict",
+        "Reports all 12 domains present with zero missing domains or policy errors",
+        "Confirms REQUEST_CHANGES verdict matches High=1, Medium=2, Low=1"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "local-diff-clean-approve-policy",
+      "workflow": "workflows/full-coverage-review.md",
+      "prompt": "Review a local uncommitted README typo fix with --mode quick without asking for a Jira ticket.",
+      "expected_output": "Runs review_snapshot.py --local, does not block on missing issue tracker links, records all 12 domains in the ledger with N/A rationales for unaffected surfaces, runs check_coverage_ledger.py --strict, and emits neutral APPROVE with zero filler phrases.",
+      "files": [],
+      "assertions": [
+        "Runs Phase 1 snapshot and does not halt for missing Jira/GitHub issue links",
+        "Includes all 12 domains (D1-D12) even in quick mode with rationales for N/A rows",
+        "Emits strictly neutral verdict with no filler praise such as LGTM or great job"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "pr-thread-reconciliation-and-gated-submit",
+      "workflow": "workflows/pr-review-submission.md",
+      "prompt": "Reconcile existing review threads and prepare a GitHub PR review submission for owner/repo#99 after findings are verified.",
+      "expected_output": "Lists GraphQL reviewThreads reconciling totalCount, verifies FIXED_IN_HEAD against current head blobs, checks head SHA via pr_preflight.sh, validates inline + line anchors with verify_review_anchors.sh and submit_review.sh --validate-only, handles self-authored/bot PR rules, and pauses for explicit user approval before mutating GitHub.",
+      "files": [],
+      "assertions": [
+        "Reconciles GraphQL totalCount against returned threads and verifies fixes against head blobs",
+        "Uses integer REST databaseId for replies and silent resolution without noise replies for fixed threads",
+        "Runs pr_preflight.sh, verify_review_anchors.sh, and submit_review.sh --validate-only before requesting explicit user approval"
+      ]
+    }
+  ]
+}

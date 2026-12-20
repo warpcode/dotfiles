@@ -1,0 +1,28 @@
+diff --git a/src/auth/admin.ts b/src/auth/admin.ts
+index 1000001..1000002 100644
+--- a/src/auth/admin.ts
++++ b/src/auth/admin.ts
+@@ -12,6 +12,8 @@ export function handleAdminReset(req: Request, user: User) {
+   if (!user) {
+     throw new Error("unauthenticated");
+   }
++  console.log("admin reset requested", user.id);
++  return resetUserAccount(req.body.targetId);
+ }
+diff --git a/migrations/0042_add_sessions_index.sql b/migrations/0042_add_sessions_index.sql
+new file mode 100644
+index 0000000..2000001
+--- /dev/null
++++ b/migrations/0042_add_sessions_index.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE sessions ADD COLUMN last_seen_at TIMESTAMPTZ;
++CREATE INDEX idx_sessions_last_seen_at ON sessions (last_seen_at);
+diff --git a/tests/admin.test.ts b/tests/admin.test.ts
+index 3000001..3000002 100644
+--- a/tests/admin.test.ts
++++ b/tests/admin.test.ts
+@@ -8,4 +8,6 @@ describe("handleAdminReset", () => {
++  it("returns truthy result", () => {
++    expect(Boolean(handleAdminReset(mockReq, mockUser))).toBe(true);
++  });
+ });

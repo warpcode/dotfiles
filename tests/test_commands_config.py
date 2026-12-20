@@ -439,8 +439,8 @@ class TestCanonicalCommandsGenerator(unittest.TestCase):
             if REPO_ROOT.startswith(home + "/")
             else REPO_ROOT
         )
-        sample_script = f"{repo_prefix}/.github/skills/github/scripts/list_pull_requests.sh"
-        sample_variant = "~/.agents/skills/github/scripts/list_pull_requests.sh"
+        sample_script = f"{repo_prefix}/dot_gemini/config/plugins/software-development/skills/github/scripts/list_pull_requests.sh"
+        sample_variant = "~/.gemini/config/plugins/software-development/skills/github/scripts/list_pull_requests.sh"
 
         # 1. Canonical data compiler
         out_canon = subprocess.check_output(
