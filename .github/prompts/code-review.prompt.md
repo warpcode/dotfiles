@@ -1,13 +1,12 @@
 ---
 name: code-review
-description: "Thin review entrypoint delegating local diffs, branch comparisons, stacked PRs, and formal PR or issue reviews to the code-reviewer agent."
+description: "Review entrypoint for local diffs, branch comparisons, stacked PRs, and formal PR or issue reviews using the code-engineering, github, git-expert, and code-security-audit skills."
 argument-hint: "Target to review (e.g. PR #123, owner/repo#123, branch name, issue URL, or leave blank for local diff)"
-agent: "code-reviewer"
 ---
 
 # Code Review
 
-Delegate the review to `code-reviewer` (`.github/agents/code-reviewer.agent.md`) to execute its 4-phase review pipeline (`Gather & Scope` -> `Audit & Mutate-Verify` -> `Reconcile Review Threads` -> `Disposition & Submit`) across the `code-engineering`, `github`, `git-expert`, and `code-security-audit` knowledge centres.
+Execute the 4-phase review pipeline (`Gather & Scope` -> `Audit & Mutate-Verify` -> `Reconcile Review Threads` -> `Disposition & Submit`) using the `code-engineering`, `github`, `git-expert`, and `code-security-audit` knowledge centres.
 
 ## Target Binding
 
@@ -20,4 +19,4 @@ Delegate the review to `code-reviewer` (`.github/agents/code-reviewer.agent.md`)
 ## Execution Constraints
 
 - **Read-Only Audit**: Never commit, check out branches in the primary working tree, or modify local files unless explicitly instructed.
-- **Disposition & Submission Policy**: Apply `code-reviewer` neutral tone, finding schema (`code-engineering/templates/review-finding.md`), and event rules (`REQUEST_CHANGES` on any valid finding, silent empty-body `APPROVE` when clean, `COMMENT` for self-authored PRs), obtaining explicit approval before posting GitHub reviews.
+- **Disposition & Submission Policy**: Apply neutral tone, finding schema (`code-engineering/templates/review-finding.md`), and event rules (`REQUEST_CHANGES` on any valid finding, silent empty-body `APPROVE` when clean, `COMMENT` for self-authored PRs), obtaining explicit approval before posting GitHub reviews.

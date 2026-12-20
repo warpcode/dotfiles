@@ -2,12 +2,11 @@
 name: commit
 description: "Workflow for preparing a git commit message"
 argument-hint: "What to commit? (e.g exact files, all staged, or all unstaged)"
-agent: "git-specialist"
 model: Auto (copilot)
 tools: [execute, read, edit, search, agent]
 ---
 
-Workflow for the git-specialist to prepare and commit changes (applying `git-expert` rules in `.github/skills/git-expert/references/commit-conventions.md`):
+Prepare and commit changes applying `git-expert` rules in `.github/skills/git-expert/references/commit-conventions.md`:
 
 1. **Determine what to commit** — Inspect the repository state (`git status --porcelain`). If the user named specific files, use those. Otherwise, if the user gave no direction and there are staged changes, use staged changes only. Otherwise use unstaged changes. If there is nothing to commit, halt and inform the user.
 

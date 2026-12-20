@@ -35,4 +35,4 @@ Software architecture, database design, TDD, performance optimization, and platf
 ## Cross-Skill Boundaries
 
 - **Security audits & socket probes**: `code-security-audit` | **Docker & Compose**: `code-infra-docker`
-- **GitHub PR bundles, anchors & submission**: `github` (`code-reviewer.agent.md` for multi-agent PR orchestration)
+- **GitHub PR bundles, anchors & submission**: `github`

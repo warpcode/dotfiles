@@ -6,7 +6,6 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / ".github" / "skills"
-AGENTS_DIR = REPO_ROOT / ".github" / "agents"
 
 
 class TestProjectJiraSkills(unittest.TestCase):
@@ -56,56 +55,6 @@ class TestProjectJiraSkills(unittest.TestCase):
         skill_text = (SKILLS_DIR / "project-management" / "SKILL.md").read_text(encoding="utf-8").lower()
         for token in forbidden:
             self.assertNotIn(token, skill_text, f"Found '{token}' in project-management/SKILL.md")
-
-    def test_project_architect_agent_exists(self) -> None:
-        agent_file = AGENTS_DIR / "project-architect.agent.md"
-        self.assertTrue(agent_file.is_file(), f"Missing {agent_file}")
-        text = agent_file.read_text(encoding="utf-8")
-        self.assertRegex(text, r"^---\s*\n[\s\S]*?\bname:\s*project-architect\b[\s\S]*?\n---")
-        self.assertIn("Socratic", text)
-        self.assertIn("mainAgent: true", text)
-        self.assertIn("plain assistant text", text)
-        self.assertIn("## Interaction Model", text)
-
-    def test_project_architect_agent_capabilities_and_schemas(self) -> None:
-        agent_file = AGENTS_DIR / "project-architect.agent.md"
-        text = agent_file.read_text(encoding="utf-8")
-        for skill_name in (
-            "project-management",
-            "code-engineering",
-            "github",
-            "jira",
-        ):
-            self.assertIn(skill_name, text, f"Missing knowledge centre '{skill_name}'")
-
-        lower = text.lower()
-        for required_concept in (
-            "fitness function",
-            "3.0 pt",
-            "cycle",
-            "ready frontier",
-            "epic-tree",
-            "stacked",
-            "mainline",
-            "dry-run",
-        ):
-            self.assertIn(required_concept, lower, f"Missing '{required_concept}' in project-architect")
-
-        import sys
-
-        scripts_dir = str(REPO_ROOT / "dot_gemini" / "config" / "plugins" / "prompt-assistant" / "skills" / "ai-authoring" / "scripts")
-        if scripts_dir not in sys.path:
-            sys.path.insert(0, scripts_dir)
-        import validate_agents
-        import validate_antigravity
-
-        for validator_name, mod in (
-            ("validate_agents", validate_agents),
-            ("validate_antigravity", validate_antigravity),
-        ):
-            results = mod.validate_agent(agent_file)
-            bad = [(c, s, d) for c, s, d in results if s in ("FAIL", "WARN")]
-            self.assertEqual(bad, [], f"{validator_name} reported issues: {bad}")
 
     def test_jira_skills_consolidated_without_rigid_prompt(self) -> None:
         for legacy in ("jira-api", "jira-issue-assessment", "jira-reporting"):
