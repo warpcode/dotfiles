@@ -106,6 +106,12 @@ class TestAgentAndPromptAlignment(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "dot_agents" / "symlink_agents.tmpl").exists())
         self.assertFalse((REPO_ROOT / "dot_gemini" / "config" / "symlink_agents.tmpl").exists())
 
+        chezmoiremove = REPO_ROOT / ".chezmoiremove"
+        self.assertTrue(chezmoiremove.is_file(), f"Missing {chezmoiremove}")
+        removed_entries = {line.strip() for line in chezmoiremove.read_text(encoding="utf-8").splitlines() if line.strip()}
+        for stale_link in (".agents/agents", ".gemini/config/agents"):
+            self.assertIn(stale_link, removed_entries, f"Missing '{stale_link}' in .chezmoiremove")
+
         expected_templates = {
             "dot_agents/symlink_rules.tmpl": ".github/instructions/",
             "dot_agents/symlink_skills.tmpl": ".github/skills/",
