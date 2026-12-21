@@ -1,6 +1,6 @@
 # Commit Conventions
 
-Reference for Conventional Commits formatting, atomic commit standards, message complexity selection, and safety constraints. Interactive commit preparation and approval workflows live in `.github/prompts/commit.prompt.md` and `.github/agents/git-specialist.agent.md`.
+Reference for Conventional Commits formatting, atomic commit standards, message complexity selection, and safety constraints. Interactive commit preparation and approval workflows live in `.github/prompts/commit.prompt.md`.
 
 ## Conventional Commit Format
 

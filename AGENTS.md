@@ -9,7 +9,7 @@ driven by a skill's bundled script.
 
 | Task | Skill |
 |---|---|
-| Auditing or reviewing any PR | `code-engineering` + `github` (`code-reviewer` agent) |
+| Auditing or reviewing any PR | `code-engineering` + `github` |
 | Git/PR workflow, branch hygiene, conflict triage | `git-expert` |
 | Security findings, exposure, auth review | `code-security-audit` |
 | GitHub operations (PRs, issues, Sub-Issues, Dependabot, `gh` CLI) | `github` |
@@ -17,7 +17,7 @@ driven by a skill's bundled script.
 | Jira queries, issue assessment, and reports | `jira` |
 | Post-session skill/instruction improvement | `ai-conversation-review` |
 
-For interactive plan stress-testing and Socratic refinement, use the `project-architect` agent (`.github/agents/project-architect.agent.md`).
+For isolated ticket authoring, epic decomposition, DAG validation, and delivery tracking, use the `project-management` plugin agent (`dot_gemini/config/plugins/project-management/agents/project-management.md`).
 
 Prefer a loaded skill's bundled script over a hand-rolled command chain — if the skill ships a
 script for a step, run it rather than writing an equivalent loop.

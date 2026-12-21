@@ -83,7 +83,7 @@ flowchart TD
     D --> F{"Select Most Specific Level"}
     
     E --> G["1. Project Skill: <code>.github/skills/&lt;name&gt;/</code><br/>2. Project Workflow: <code>.github/workflows/</code><br/>3. Project Subagent: <code>.github/agents/</code><br/>4. Project Path Rule: <code>.github/instructions/*.instructions.md</code><br/>5. Project Root <code>AGENTS.md</code> (General repo behavior ONLY)"]
-    F --> H["1. Global Skill: <code>dotfiles/.github/skills/&lt;name&gt;/</code><br/>2. Global Subagent: <code>dotfiles/.github/agents/</code><br/>3. Global Instruction: <code>dotfiles/.github/instructions/</code><br/>4. Global Root <code>~/.agents/AGENTS.md</code> (General global behavior ONLY)"]
+    F --> H["1. Global Skill: <code>dotfiles/.github/skills/&lt;name&gt;/</code><br/>2. Global Subagent: <code>dotfiles/dot_gemini/config/plugins/*/agents/</code><br/>3. Global Instruction: <code>dotfiles/.github/instructions/</code><br/>4. Global Root <code>~/.agents/AGENTS.md</code> (General global behavior ONLY)"]
 ```
 
 ### Specificity Hierarchy Rules

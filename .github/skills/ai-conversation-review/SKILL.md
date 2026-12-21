@@ -73,7 +73,7 @@ Scope first (project fixes in project files; universal fixes in global config), 
 |---|---|---|
 | Timeless API, CLI, or tool gotchas | Domain skill `@references/` (`<skill>/references/*.md`) | Distill cause and fix; omit dates and session narratives |
 | Repeated multi-call shell sequences, loops, or N+1 queries | Domain skill `@scripts/` (`<skill>/scripts/*`) | Single bundled script + routing row in `SKILL.md` |
-| Workflow orchestration, step ordering, or role persona | `.github/agents/*.agent.md` or `.github/prompts/*.prompt.md` | Keep `SKILL.md` focused on domain knowledge |
+| Workflow orchestration, step ordering, or role persona | Platform-specific agent dir (in dotfiles: `dot_gemini/config/plugins/*/agents/*.md`) or `.github/prompts/*.prompt.md` | Keep `SKILL.md` focused on domain knowledge |
 | Universal defaults, coding conventions, or safety invariants | `AGENTS.md` or `*.instructions.md` | Path-scoped rules for file globs; root `AGENTS.md` only for repo-wide rules |
 
 ## Stage 5: Compact Report

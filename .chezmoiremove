@@ -1,1 +1,3 @@
 .local/opt/llama.cpp
+.agents/agents
+.gemini/config/agents
