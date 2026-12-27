@@ -1,6 +1,6 @@
 # Dotfiles
 
-This is a personal collection of dotfiles for *nix systems, designed to create a consistent and powerful command-line experience across multiple machines. It uses `chezmoi` for managing configurations, templates, and packages, and `mise` for managing runtimes and tools.
+This is a personal collection of dotfiles for *nix systems, designed to create a consistent and powerful command-line experience across multiple machines. It uses `chezmoi` for managing configurations, templates, and external dependencies, and `mise` for managing system packages, runtimes, and tools.
 
 ## Requirements
 
@@ -51,7 +51,10 @@ This script will:
 2. Clone this repository to `${DOTFILES_INSTALL_DIR:-~/.dotfiles}` (overridable).
 3. Install `chezmoi` and `mise` if missing.
 4. Run `mise bootstrap --only packages -y` for system packages.
-5. Apply the dotfiles via `chezmoi init --apply` (this is what sets `zsh` as the default shell and runs the `run_once_after_*` scripts).
+5. Apply the dotfiles via `chezmoi init --apply` (runs `run_once_after_*` and `run_after_*` scripts, including setting `zsh` as the default shell, refreshing Linux fonts, running post-apply hooks, and securing SSH key permissions).
+6. Run `mise install` to install versioned CLI tools, language runtimes, LSPs, and AI tooling.
+
+Optional flags accepted by `install.sh`: `--profile <default|work|phone>`, `--git-name <name>`, `--git-email <email>`, and `--keepass-db <path>`.
 
 ### Manual Installation (Optional)
 
@@ -80,12 +83,17 @@ Extraction lands in `$GITHUB_RELEASES_INSTALL_DIR/<app>` (default base `~/.local
 
 ## External Dependencies
 
-This repository has no git submodules. All configuration is bundled in-tree; vendored snippets live alongside their consumers (e.g. [`dot_zsh/config/50-oh-my-zsh.zsh`](dot_zsh/config/50-oh-my-zsh.zsh) for Oh My Zsh integration).
+This repository has no git submodules. Tool configurations live in-tree (e.g. [`dot_zsh/config/50-oh-my-zsh.zsh`](dot_zsh/config/50-oh-my-zsh.zsh) loads Oh My Zsh from `~/.local/opt/ohmyzsh`), while external repositories and archives are managed declaratively via Chezmoi externals under [`.chezmoiexternals/`](.chezmoiexternals/):
 
-To update vendored tool configurations after pulling, re-apply with chezmoi:
+- [`.chezmoiexternals/zsh.toml`](.chezmoiexternals/zsh.toml) — Oh My Zsh (`~/.local/opt/ohmyzsh`) and `zsh-autosuggestions` (`~/.oh-my-zsh/custom/plugins/zsh-autosuggestions`).
+- [`.chezmoiexternals/fonts.toml.tmpl`](.chezmoiexternals/fonts.toml.tmpl) — DejaVuSansMono Nerd Font (non-Termux).
+- [`.chezmoiexternals/antigravity.toml.tmpl`](.chezmoiexternals/antigravity.toml.tmpl) — Antigravity Hub archive (Linux `default` profile).
+
+To apply repository updates after pulling, or force an immediate refresh of externals before their `refreshPeriod` expires:
 
 ```bash
 chezmoi apply
+chezmoi apply --refresh-externals
 ```
 
 ## Troubleshooting
@@ -102,7 +110,7 @@ chezmoi apply
 
 ### Profiles
 - Different configurations and packages are conditionally loaded based on profiles (`default`, `work`, `phone`).
-- The active profile is stored in `~/.dotfiles_profile` and read by the shell configuration and `df.fs` to apply profile-specific settings.
+- During `chezmoi init` (or `./install.sh --profile <name>`), the selected profile is saved in Chezmoi's data (`.chezmoi.toml.tmpl`) and exported as `DOTFILES_PROFILE` in `~/.zshrc` (from [`dot_zshrc.tmpl`](dot_zshrc.tmpl)), which also drives `MISE_ENV` and Chezmoi profile filtering. `~/.dotfiles_profile` (managed via `df.fs profile set <name>`) is used as a fallback by `dot_zsh/init.zsh` and `df.fs` when `DOTFILES_PROFILE` is unset.
 
 ### Customizing the setup
 - Add personal aliases/functions to `~/.zshrc.local` (sourced after the main config).

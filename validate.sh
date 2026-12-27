@@ -4,7 +4,7 @@
 #
 # CI splits across three workflows:
 #   lint.yml         -> zsh -n over *.zsh, plus dot_zsh/tests/*.zsh suites
-#   python-tests.yml -> unittest discovery under .github/skills/*/scripts and tests/
+#   python-tests.yml -> unittest under .github/skills/*/scripts, dot_gemini/config/plugins/*/skills/*/scripts, and tests/
 #   test.yml         -> container matrix and macOS integration tests
 #   (shellcheck)     -> declared in AGENTS.md, not yet a workflow
 #
@@ -12,9 +12,10 @@
 # before opening a PR, without hand-assembling five commands each time.
 #
 # Usage:
-#   ./validate.sh              # everything (lint + compile + tests)
-#   ./validate.sh --fast       # skip the test suites (lint + compile only)
-#   ./validate.sh --lint-only  # shell/zsh syntax + shellcheck only
+#   ./validate.sh              # everything (lint + compile + tests + skill-packages)
+#   ./validate.sh --fast       # skip Python unittest and skill-packages validation
+#   ./validate.sh --lint-only  # syntax, stray-artifacts, shellcheck, and py_compile only
+#   ./validate.sh --changed    # scope checks to files changed vs master (plus untracked)
 #   ./validate.sh --json       # machine-readable summary on the final line
 #
 # Exit codes:
@@ -37,7 +38,7 @@ JSON=0
 CHANGED=0
 
 usage() {
-    sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
