@@ -1,0 +1,10 @@
+{
+  "name": "llm-wiki",
+  "displayName": "LLM Wiki",
+  "description": "Manage a Git-backed Obsidian Markdown LLM-Wiki knowledge store: ingest raw sources, assets, and DIY builds; query index-first with citations; audit link/frontmatter/drift health; and wrap up durable session decisions.",
+  "suggestedPrompts": [
+    "Query my knowledge store index-first and cite exact wikilinks and sources",
+    "Ingest a new source or manual into raw/ and update the matching wiki notes",
+    "Run a self-contained lint audit on ~/knowledge and propose a repair plan"
+  ]
+}

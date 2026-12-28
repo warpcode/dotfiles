@@ -123,6 +123,7 @@ readonly DOTFILES_INSTALL_DIR
 
 
 readonly DOTFILES_REPO_URL="${DOTFILES_REPO_URL:-https://github.com/warpcode/dotfiles.git}"
+readonly DEFAULT_SKILLS_REPO="${SKILLS_REPO:-warpcode/cloakai}"
 OS_NAME="$(detect_os)"
 readonly OS_NAME
 
@@ -432,7 +433,71 @@ apply_chezmoi_dotfiles() {
   fi
 
   export PAGER=cat
-  chezmoi "${chezmoi_global_args[@]}" init --apply --source "${DOTFILES}"
+  SKIP_SKILLS_INSTALL=1 chezmoi "${chezmoi_global_args[@]}" init --apply --source "${DOTFILES}"
+}
+
+#######################################
+# Installs global agent skills from the configured repository via the skills CLI
+# (falling back to npx when skills is not yet on PATH).
+# Safely removes legacy symlinks at ~/.agents/skills and ~/.gemini/config/skills
+# before installing so skills does not write into a deleted dotfiles target.
+# Arguments:
+#   $1 - Optional skills repository (defaults to DEFAULT_SKILLS_REPO).
+#######################################
+install_skills() {
+  local skills_repo="${1:-${DEFAULT_SKILLS_REPO}}"
+
+  if [[ -z "${skills_repo}" ]]; then
+    info "Skipping skills installation: no skills repository configured."
+    return 0
+  fi
+
+  if [[ -d "${HOME}/.local/share/mise/shims" && ":${PATH}:" != *":${HOME}/.local/share/mise/shims:"* ]]; then
+    export PATH="${HOME}/.local/share/mise/shims:${PATH}"
+  fi
+
+  local -a skills_cmd=()
+  if command -v skills >/dev/null 2>&1; then
+    skills_cmd=(skills)
+  elif command -v npx >/dev/null 2>&1; then
+    skills_cmd=(npx --yes skills)
+  else
+    info "Skipping skills installation: neither 'skills' nor 'npx' is available yet."
+    return 0
+  fi
+
+  local skills_link
+  for skills_link in "${HOME}/.agents/skills" "${HOME}/.gemini/config/skills"; do
+    if [[ -L "${skills_link}" ]]; then
+      info "Removing legacy skills symlink: ${skills_link}"
+      rm "${skills_link}"
+    fi
+  done
+
+  local -a target_agents=(
+    antigravity
+    antigravity-cli
+    claude-code
+    codex
+    cursor
+    gemini-cli
+    github-copilot
+    kilo
+    opencode
+    pi
+    qwen-code
+  )
+  if [[ -d "${HOME}/.hermes" ]]; then
+    target_agents+=(hermes-agent)
+  fi
+
+  info "Installing agent skills from ${skills_repo}..."
+  if ! "${skills_cmd[@]}" add "${skills_repo}" --skill '*' --agent "${target_agents[@]}" --global --yes; then
+    warn "skills install from ${skills_repo} failed - verify repo access and run '${skills_cmd[*]} add ${skills_repo} --skill \"*\" --global --yes' manually"
+    return 0
+  fi
+
+  success "Agent skills installed from ${skills_repo}."
 }
 
 #######################################
@@ -507,6 +572,9 @@ main() {
   if ! "${mise_bin}" install; then
     err "mise install failed - some tools were not installed"
   fi
+
+  # Install global agent skills after mise install provides skills/npx.
+  install_skills
 
   success "Bootstrap complete! Please restart your terminal or run 'exec zsh'."
 }

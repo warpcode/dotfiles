@@ -130,6 +130,7 @@ pre-packages = "bash ~/.config/mise/scripts/setup_repos.sh"
 "lazygit"  = "latest"
 "neovim"   = "0.11.6"
 "uv"       = "latest"
+"gitleaks" = "latest"
 
 # --- Languages ---
 "python"   = "3.12"

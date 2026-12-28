@@ -259,6 +259,109 @@ class TestInstallShSecurity(unittest.TestCase):
         self.assertIn('if ! sh "${mise_install_script}"; then', self.content)
         self.assertIn('err "Failed integrity check for mise installer"', self.content)
 
+    def test_install_skills_wiring(self):
+        self.assertIn("SKIP_SKILLS_INSTALL=1 chezmoi", self.content)
+        self.assertIn("install_skills", self.content)
+        mise_pos = self.content.index('"${mise_bin}" install')
+        skills_pos = self.content.index("  install_skills\n")
+        self.assertGreater(skills_pos, mise_pos, "install_skills must run after mise install")
+
+
+class TestInstallSkills(unittest.TestCase):
+    """Test install_skills helper in install.sh using isolated HOME and stub CLIs."""
+
+    def setUp(self):
+        self.temp_dir = tempfile.mkdtemp()
+        self.home_dir = Path(self.temp_dir) / "home"
+        self.bin_dir = Path(self.temp_dir) / "bin"
+        self.target_dir = Path(self.temp_dir) / "target_skills"
+        self.log_file = Path(self.temp_dir) / "calls.log"
+        self.home_dir.mkdir(parents=True)
+        self.bin_dir.mkdir(parents=True)
+        self.target_dir.mkdir(parents=True)
+        (self.target_dir / "keep-me.txt").write_text("preserve", encoding="utf-8")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def _write_stub(self, name: str, exit_code: int = 0) -> None:
+        stub = self.bin_dir / name
+        stub.write_text(
+            f'#!/bin/bash\nprintf "{name}: %s\\n" "$*" >> "{self.log_file}"\nexit {exit_code}\n',
+            encoding="utf-8",
+        )
+        stub.chmod(0o755)
+
+    def _run_install_skills(self, path_override: str, repo_arg: str = "") -> subprocess.CompletedProcess:
+        import shutil
+        bash_bin = shutil.which("bash")
+        self.assertIsNotNone(bash_bin)
+        env = os.environ.copy()
+        env["HOME"] = str(self.home_dir)
+        env["PATH"] = path_override
+        arg = f' "{repo_arg}"' if repo_arg else ""
+        return subprocess.run(
+            [bash_bin, "-c", f'source "{INSTALL_SH}" && install_skills{arg}'],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    def test_skips_when_neither_skills_nor_npx_available(self):
+        agents_link = self.home_dir / ".agents" / "skills"
+        agents_link.parent.mkdir(parents=True)
+        agents_link.symlink_to(self.target_dir)
+
+        res = self._run_install_skills("/bin:/usr/bin")
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertIn("Skipping skills installation", res.stdout)
+        self.assertTrue(agents_link.is_symlink(), "Must not remove symlink when no CLI is available")
+
+    def test_prefers_skills_binary_and_safely_unlinks_legacy_symlinks(self):
+        self._write_stub("skills", 0)
+        self._write_stub("npx", 0)
+        agents_link = self.home_dir / ".agents" / "skills"
+        gemini_link = self.home_dir / ".gemini" / "config" / "skills"
+        agents_link.parent.mkdir(parents=True)
+        gemini_link.parent.mkdir(parents=True)
+        agents_link.symlink_to(self.target_dir)
+        gemini_link.symlink_to(self.target_dir)
+
+        res = self._run_install_skills(f"{self.bin_dir}:/bin:/usr/bin")
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertFalse(agents_link.exists() or agents_link.is_symlink())
+        self.assertFalse(gemini_link.exists() or gemini_link.is_symlink())
+        self.assertTrue((self.target_dir / "keep-me.txt").is_file(), "Must not delete symlink target contents")
+
+        log = self.log_file.read_text(encoding="utf-8")
+        self.assertIn("skills: add warpcode/cloakai --skill * --agent antigravity", log)
+        self.assertIn("--global --yes", log)
+        self.assertNotIn("npx:", log)
+
+    def test_falls_back_to_npx_and_includes_hermes_when_present(self):
+        self._write_stub("npx", 0)
+        (self.home_dir / ".hermes").mkdir(parents=True)
+
+        res = self._run_install_skills(f"{self.bin_dir}:/bin:/usr/bin")
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        log = self.log_file.read_text(encoding="utf-8")
+        self.assertIn("npx: --yes skills add warpcode/cloakai --skill * --agent", log)
+        self.assertIn("hermes-agent", log)
+
+    def test_warns_without_aborting_on_failure_and_keeps_real_dir(self):
+        self._write_stub("skills", 1)
+        real_skills_dir = self.home_dir / ".agents" / "skills"
+        real_skills_dir.mkdir(parents=True)
+        marker = real_skills_dir / "existing-skill.txt"
+        marker.write_text("keep", encoding="utf-8")
+
+        res = self._run_install_skills(f"{self.bin_dir}:/bin:/usr/bin")
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertIn("skills install from warpcode/cloakai failed", res.stderr)
+        self.assertTrue(marker.is_file(), "Must not remove real skills directory")
+
 
 if __name__ == "__main__":
     unittest.main()

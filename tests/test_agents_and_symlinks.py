@@ -111,14 +111,24 @@ class TestAgentAndPromptAlignment(unittest.TestCase):
         removed_entries = {line.strip() for line in chezmoiremove.read_text(encoding="utf-8").splitlines() if line.strip()}
         for stale_link in (".agents/agents", ".gemini/config/agents"):
             self.assertIn(stale_link, removed_entries, f"Missing '{stale_link}' in .chezmoiremove")
+        for managed_by_skills_cli in (".agents/skills", ".gemini/config/skills"):
+            self.assertNotIn(
+                managed_by_skills_cli,
+                removed_entries,
+                f"'{managed_by_skills_cli}' must not be in .chezmoiremove (would wipe skills CLI installs)",
+            )
+
+        for removed_tmpl in ("dot_agents/symlink_skills.tmpl", "dot_gemini/config/symlink_skills.tmpl"):
+            self.assertFalse(
+                (REPO_ROOT / removed_tmpl).exists(),
+                f"{removed_tmpl} should be removed (skills are installed via skills CLI)",
+            )
 
         expected_templates = {
             "dot_agents/symlink_rules.tmpl": ".github/instructions/",
-            "dot_agents/symlink_skills.tmpl": ".github/skills/",
             "dot_agents/symlink_workflows.tmpl": ".github/prompts/",
             "dot_gemini/config/symlink_global_workflows.tmpl": ".github/prompts/",
             "dot_gemini/config/symlink_rules.tmpl": ".github/instructions/",
-            "dot_gemini/config/symlink_skills.tmpl": ".github/skills/",
         }
         for rel, target_rel in expected_templates.items():
             tmpl_path = REPO_ROOT / rel
