@@ -31,7 +31,7 @@ Persistent behavioral guardrails and universal preferences across repositories.
    - Delegate simple/mechanical tasks and high-noise exploration (broad searches, large logs, multi-file sweeps, routine validations, and bulk extractions) to subagents using light models (`flash` / `gemini-3.5-flash` with uninherited context). Keep judgement, design, and final verification in the parent; give light subagents a precise brief and explicit output format, and spot-check results.
    - **Thinking Effort Calibration**: Match reasoning effort to task complexity (`none`/`low` for simple lookups/mechanical tasks; `medium`/`high` for architectural reasoning, subtle debugging, or complex trade-offs).
    - **Script Execution Efficiency**: Do NOT open/read utility or helper script source code if usage and parameters are documented in `SKILL.md`. Run them directly.
-   - **Skill Script Path Resolution**: Resolve bundled skill scripts relative to the active skill package directory (`.github/skills/<skill-name>/scripts/<name>` or `~/.gemini/config/skills/<skill-name>/scripts/<name>`), never as `./scripts/<name>` from the workspace root.
+   - **Skill Script Path Resolution**: Resolve bundled skill scripts relative to the active skill package directory (`.github/skills/<skill-name>/scripts/<name>`, `~/.gemini/config/skills/<skill-name>/scripts/<name>`, or `~/.gemini/config/plugins/<plugin>/skills/<skill-name>/scripts/<name>`), never as `./scripts/<name>` from the workspace root.
 
 6. **Tool Parameter & Command Hygiene**:
    - Never pass unnecessary escaped literal quotes in tool arguments (e.g., use `"/path"`, not `"\"/path\""`).
@@ -51,7 +51,7 @@ Persistent behavioral guardrails and universal preferences across repositories.
 
 - **Source of Truth Hierarchy**: `~/.agents/AGENTS.md` is the authoritative source for global durable memory; keep workspace-only notes in repo `AGENTS.md` or ephemeral.
 - **Proposal Scrutiny**: Never assume proposed plans or PR changes are valid or useful without verifying the underlying premise, scope relevance, and source issue requirements.
-- **Sandbox Bypass**: In sandboxed CLI harnesses supporting `BypassSandbox: true`, run `gh` commands, skill script invocations (`~/.gemini/config/skills/`), and isolated worktree operations (`/tmp/wt-*`) with `BypassSandbox: true` from the first attempt.
+- **Sandbox Bypass**: In sandboxed CLI harnesses supporting `BypassSandbox: true`, run `gh` commands, skill script invocations (`~/.gemini/config/skills/`, `~/.gemini/config/plugins/`), and isolated worktree operations (`/tmp/wt-*`) with `BypassSandbox: true` from the first attempt.
 - **AI Infrastructure**: Use **Docker Model Runner** (running `llama.cpp`) for local models over `ollama`.
 
 ## Universal Engineering & Security Standards
@@ -64,9 +64,9 @@ Persistent behavioral guardrails and universal preferences across repositories.
 
 ## Skill Routing Index
 
-| Intent / Task | Skill (`~/.agents/skills/<name>/` or `.github/skills/<name>/`) |
+| Intent / Task | Skill (`~/.agents/skills/<name>/`, `.github/skills/<name>/`, or `~/.gemini/config/plugins/<plugin>/skills/<name>/`) |
 |---|---|
-| Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-engineering` (`dot_gemini/config/plugins/software-development/skills/code-engineering/`) |
+| Code review, architecture/SOLID, DB/ORM/migrations, TDD, performance | `code-review` (`.github/skills/code-review/`), `code-engineering` (`dot_gemini/config/plugins/software-development/skills/code-engineering/`) |
 | Security audits (OWASP, injection, SSRF, auth, socket exposure) | `code-security-audit` (`dot_gemini/config/plugins/software-development/skills/code-security-audit/`) |
 | Dockerfiles, Docker Compose, container topology | `code-infra-docker` (`dot_gemini/config/plugins/software-development/skills/code-infra-docker/`) |
 | Specs/RFCs/PRDs, ADRs, epic/ticket DAGs, three-way progress tracking | `project-management` |
